@@ -3,6 +3,7 @@ import {authRouter, workspaceRouter} from "@/routes/index.js";
 import {errorHandler} from "@/middlewares/error.middleware.js";
 import cookieParser from "cookie-parser";
 import authMiddleware from "@/middlewares/auth.middleware.js";
+import {tenantMiddleware} from "@/middlewares/tenant.middleware.js";
 
 const app: Express = express();
 
@@ -21,6 +22,7 @@ app.use("/auth", authRouter);
 app.use(
     "/workspaces",
     authMiddleware,
+    tenantMiddleware,
     workspaceRouter
 );
 

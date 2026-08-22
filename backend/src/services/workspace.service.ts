@@ -15,8 +15,8 @@ export const createWorkspace = async (req: Request) => {
     const data = {
         name: payload.name,
         slug: payload.slug ?? generateSlug(payload.name),
-        tenantId: req.authInfo?.tenantId as string,
-        ownerId: req.authInfo?.userId as string,
+        tenant: req.authInfo?.tenantId as string,
+        owner: req.authInfo?.userId as string,
     };
 
     // Create the workspace
@@ -29,8 +29,8 @@ export const createWorkspace = async (req: Request) => {
     // add the member into the workspace
     await createWorkspaceMember(
         {
-            tenantId: workspace.tenantId,
-            userId: workspace.ownerId,
+            tenantId: workspace.tenant,
+            userId: workspace.owner,
             workspaceId: workspace._id.toString(),
             role: WorkspaceMemberRoleEnum.OWNER,
         },
@@ -44,6 +44,10 @@ export const updateWorkspace = async (workspaceId: string, payload: updateWorksp
     if (!workspaceId) {
         throw new AppError(ResponseStatus.NOT_FOUND, 'Workspace id not found.')
     }
+
+    const workspace = await WorkspaceRepo.findWorkspaceByQuery({_id: workspaceId})
+
+    console.log(workspace)
 
     return await WorkspaceRepo.updateWorkspace(workspaceId, payload);
 }

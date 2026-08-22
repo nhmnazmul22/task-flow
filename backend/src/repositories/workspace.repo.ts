@@ -25,7 +25,12 @@ export const updateWorkspace =
         return await WorkspaceModel.findByIdAndUpdate(workspaceId, data, {
             returnDocument: 'after',
             new: true,
-            select: ''
         })
     };
 
+
+export const findWorkspaceByQuery =
+    async (query: Record<string, string>): Promise<WorkspaceDocument | null> => {
+        return await WorkspaceModel.findOne(query)
+            .exec();
+    }

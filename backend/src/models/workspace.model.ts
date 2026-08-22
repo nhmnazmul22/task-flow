@@ -1,5 +1,6 @@
 import type {WorkspaceType} from "@/types/workspace.js";
 import mongoose, {Model, Schema} from "mongoose";
+import {tenantQueryPlugin} from "@/plugin/tenantQueryPlugin.js";
 
 const WorkspaceSchema = new Schema<WorkspaceType>(
     {
@@ -42,6 +43,7 @@ WorkspaceSchema.pre('findOne', function () {
     this.populate('owner', 'fullName email role')
 });
 
+WorkspaceSchema.plugin(tenantQueryPlugin)
 
 const WorkspaceModel: Model<WorkspaceType> =
     mongoose.models.Workspace ??
