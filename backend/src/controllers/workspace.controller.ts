@@ -3,6 +3,13 @@ import * as WorkspaceService from "@/services/workspace.service.js";
 import ResponseStatus from "@/config/status.js";
 
 export const getAllWorkspaces = async (req: Request, res: Response) => {
+    const result = await WorkspaceService.getAllWorkspaces();
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Workspaces retrieved successfully",
+        data: result,
+    });
 };
 
 export const createWorkspace = async (req: Request, res: Response) => {

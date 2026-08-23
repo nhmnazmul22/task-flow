@@ -8,6 +8,12 @@ import {AppError} from "@/errors/appError.js";
 import type {updateWorkspacePayloadType} from "@/validations/workspace.validation.js";
 import ResponseStatus from "@/config/status.js";
 
+
+export const getAllWorkspaces = async () => {
+    return await WorkspaceRepo.findAllWorkspaces();
+}
+
+
 export const createWorkspace = async (req: Request) => {
     const session = await mongoose.startSession();
 
@@ -66,20 +72,4 @@ export const deleteWorkspace = async (workspaceId: string,) => {
     }
 
     return result;
-}
-
-export const addWorkspaceMember = async () => {
-
-}
-
-export const getAllWorkspaceMembers = async () => {
-
-}
-
-export const getWorkspaceMember = async () => {
-
-}
-
-export const removeWorkspaceMember = async () => {
-
 }

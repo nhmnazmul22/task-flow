@@ -35,12 +35,12 @@ WorkspaceSchema.index({tenant: 1, slug: 1}, {unique: true});
 
 WorkspaceSchema.pre('find', function () {
     this.populate('tenant', 'name')
-    this.populate('owner', 'fullName email role')
+    this.populate('owner', 'fullName email')
 });
 
 WorkspaceSchema.pre('findOne', function () {
     this.populate('tenant', 'name')
-    this.populate('owner', 'fullName email role')
+    this.populate('owner', 'fullName email')
 });
 
 WorkspaceSchema.plugin(tenantQueryPlugin)

@@ -3,6 +3,11 @@ import type {WorkspaceDocument, WorkspaceType} from "@/types/workspace.js";
 import type {ClientSession} from "mongoose";
 import type {updateWorkspacePayloadType} from "@/validations/workspace.validation.js";
 
+
+export const findAllWorkspaces = async (): Promise<WorkspaceDocument[] | []> => {
+    return await WorkspaceModel.find();
+}
+
 export const createWorkspace = async (
     data: WorkspaceType,
     session?: ClientSession,

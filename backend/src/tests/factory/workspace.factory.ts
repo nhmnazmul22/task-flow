@@ -28,3 +28,18 @@ export const findWorkspaceById = async (id: string, tenantId: string) => {
         async () => await WorkspaceModel.findById(id).exec(),
     );
 }
+
+export const createManyWorkspace = async (data?: Partial<WorkspaceType>, times: number = 5) => {
+    const workspaces = [];
+
+    for (let i = 1; i <= times; i++) {
+        const workspace = await createNewWorkspace({
+            name: `Testing Workspace ${i}`,
+            slug: `testing-workspace-${i}`,
+            ...data
+        });
+        workspaces.push(workspace)
+    }
+
+    return workspaces
+}
