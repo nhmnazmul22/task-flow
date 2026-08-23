@@ -12,17 +12,17 @@ workspaceRouter.post(
     WorkspaceRouter.createWorkspace,
 );
 workspaceRouter.put("/update/:id", validationMiddleware(updateWorkspaceSchema), WorkspaceRouter.updateWorkspace);
-workspaceRouter.delete("/delete/:id", WorkspaceRouter.getAllWorkspaces);
-
-workspaceRouter.get("/members/:id", WorkspaceRouter.getAllWorkspaceMembers);
-workspaceRouter.get(
-    "/member/:id/:memberId",
-    WorkspaceRouter.getWorkspaceMember,
-);
-workspaceRouter.post("/add-member", WorkspaceRouter.addWorkspaceMember);
-workspaceRouter.delete(
-    "/remove-member/:id/:memberId",
-    WorkspaceRouter.removeWorkspaceMember,
-);
+workspaceRouter.delete("/delete/:id", WorkspaceRouter.deleteWorkspace);
+//
+// workspaceRouter.get("/members/:id", WorkspaceRouter.getAllWorkspaceMembers);
+// workspaceRouter.get(
+//     "/member/:id/:memberId",
+//     WorkspaceRouter.getWorkspaceMember,
+// );
+// workspaceRouter.post("/add-member", WorkspaceRouter.addWorkspaceMember);
+// workspaceRouter.delete(
+//     "/remove-member/:id/:memberId",
+//     WorkspaceRouter.removeWorkspaceMember,
+// );
 
 export default workspaceRouter;

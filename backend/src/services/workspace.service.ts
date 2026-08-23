@@ -45,13 +45,27 @@ export const updateWorkspace = async (workspaceId: string, payload: updateWorksp
         throw new AppError(ResponseStatus.NOT_FOUND, 'Workspace id not found.')
     }
 
-    const workspace = await WorkspaceRepo.findWorkspaceByQuery({_id: workspaceId})
+    const updatedWorkspace = await WorkspaceRepo.updateWorkspace(workspaceId, payload)
 
-    return await WorkspaceRepo.updateWorkspace(workspaceId, payload);
+    if (!updatedWorkspace) {
+        throw new AppError(ResponseStatus.NOT_FOUND, 'Workspace not found')
+    }
+
+    return updatedWorkspace;
 }
 
-export const deleteWorkspace = async () => {
+export const deleteWorkspace = async (workspaceId: string,) => {
+    if (!workspaceId) {
+        throw new AppError(ResponseStatus.NOT_FOUND, 'Workspace id not found.')
+    }
 
+    const result = await WorkspaceRepo.deleteWorkspace(workspaceId);
+
+    if (!result) {
+        throw new AppError(ResponseStatus.NOT_FOUND, 'Workspace not found.')
+    }
+
+    return result;
 }
 
 export const addWorkspaceMember = async () => {

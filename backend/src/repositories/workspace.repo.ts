@@ -33,4 +33,9 @@ export const findWorkspaceByQuery =
     async (query: Record<string, string>): Promise<WorkspaceDocument | null> => {
         return await WorkspaceModel.findOne(query)
             .exec();
+    };
+
+export const deleteWorkspace =
+    async (workspaceId: string) => {
+        return await WorkspaceModel.findByIdAndDelete(workspaceId)
     }

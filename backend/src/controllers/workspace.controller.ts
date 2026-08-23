@@ -4,6 +4,7 @@ import ResponseStatus from "@/config/status.js";
 
 export const getAllWorkspaces = async (req: Request, res: Response) => {
 };
+
 export const createWorkspace = async (req: Request, res: Response) => {
     const result = await WorkspaceService.createWorkspace(req);
 
@@ -24,14 +25,16 @@ export const updateWorkspace = async (req: Request, res: Response) => {
         data: result,
     });
 };
+
 export const deleteWorkspace = async (req: Request, res: Response) => {
+    const result =
+        await WorkspaceService.deleteWorkspace(req.params.id as string);
+
+    return res.status(ResponseStatus.NO_CONTENT).json({
+        success: true,
+        message: "Workspace deleted successfully",
+        data: result,
+    });
+
 };
 
-export const addWorkspaceMember = async (req: Request, res: Response) => {
-};
-export const getAllWorkspaceMembers = async (req: Request, res: Response) => {
-};
-export const getWorkspaceMember = async (req: Request, res: Response) => {
-};
-export const removeWorkspaceMember = async (req: Request, res: Response) => {
-};

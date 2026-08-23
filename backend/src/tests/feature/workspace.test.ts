@@ -98,5 +98,31 @@ describe("PUT: /workspaces/update/:id", () => {
 
 
 describe("DELETE: /workspaces/deleted/:id", () => {
-    it('owner can delete the workspaces')
+    it('owner can delete the workspaces', async () => {
+        // Arrange
+        const {authCookies, userInfo} = await getAuth();
+
+        const existingWorkspace = await createNewWorkspace({
+            owner: userInfo._id.toString(),
+            tenant: userInfo.tenantId as string,
+        });
+
+
+        // Act
+        const response = await request(app)
+            .delete(`/workspaces/delete/${existingWorkspace._id.toString()}`)
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+
+        // Assert
+        expectResponse(response, ResponseStatus.NO_CONTENT);
+
+        const workspace = await findWorkspaceById(
+            existingWorkspace._id.toString(),
+            userInfo.tenantId as string
+        );
+
+        expect(workspace).toBe(null);
+
+    })
 })
