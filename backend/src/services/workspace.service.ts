@@ -47,8 +47,6 @@ export const updateWorkspace = async (workspaceId: string, payload: updateWorksp
 
     const workspace = await WorkspaceRepo.findWorkspaceByQuery({_id: workspaceId})
 
-    console.log(workspace)
-
     return await WorkspaceRepo.updateWorkspace(workspaceId, payload);
 }
 

@@ -2,7 +2,6 @@ import {getAuth} from "@/tests/helpers/auth.js";
 import request from "supertest";
 import app from "@/app.js";
 import ResponseStatus from "@/config/status.js";
-import WorkspaceModel from "@/models/workspace.model.js";
 import {createNewWorkspace, findWorkspaceById} from "@/tests/factory/workspace.factory.js";
 
 describe("POST: /workspaces/create", () => {
@@ -50,8 +49,10 @@ describe("POST: /workspaces/create", () => {
         );
 
         // DB data check
-        const workspace = await WorkspaceModel.findById(response.body.data._id);
-        console.log(workspace);
+        const workspace = await findWorkspaceById(
+            response.body.data._id,
+            response.body.data.tenant,
+        );
         expect(workspace).not.toBeNull();
         expect(workspace?.name).toBe(payload.name);
     })
@@ -65,7 +66,7 @@ describe("PUT: /workspaces/update/:id", () => {
 
         const existingWorkspace = await createNewWorkspace({
             owner: userInfo._id.toString(),
-            tenant: userInfo.tenantId as string
+            tenant: userInfo.tenantId as string,
         });
 
         const payload = {
@@ -86,8 +87,11 @@ describe("PUT: /workspaces/update/:id", () => {
             "Workspace updated successfully",
         );
 
-        console.log(response.body);
-        const workspace = await findWorkspaceById(response.body.data._id);
+        const workspace = await findWorkspaceById(
+            response.body.data._id,
+            userInfo.tenantId as string
+        );
+
         expect(workspace?.name).toBe(payload.name);
     });
 });

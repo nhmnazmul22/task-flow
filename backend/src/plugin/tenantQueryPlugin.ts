@@ -6,7 +6,7 @@ export const tenantQueryPlugin = (schema: Schema) => {
         const tenantId = getTenantId();
 
         if (this.isNew) {
-            this.tenantId = tenantId;
+            this.tenant = tenantId;
         }
     });
 
@@ -18,7 +18,6 @@ export const tenantQueryPlugin = (schema: Schema) => {
 
     schema.pre("findOne", function () {
         const tenantId = getTenantId();
-
         this.where({tenant: tenantId});
     });
 };
