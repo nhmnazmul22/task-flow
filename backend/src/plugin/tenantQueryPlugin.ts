@@ -20,4 +20,14 @@ export const tenantQueryPlugin = (schema: Schema) => {
         const tenantId = getTenantId();
         this.where({tenant: tenantId});
     });
+
+    schema.pre("findOneAndUpdate", function () {
+        const tenantId = getTenantId();
+        this.where({tenant: tenantId});
+    });
+
+    schema.pre("findOneAndDelete", function () {
+        const tenantId = getTenantId();
+        this.where({tenant: tenantId});
+    });
 };
