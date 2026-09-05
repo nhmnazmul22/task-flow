@@ -1,10 +1,53 @@
 import type {Request, Response} from "express";
+import * as WorkspaceMemberService from "@/services/workspace-member.service.js";
+import ResponseStatus from "@/config/status.js";
+
+export const getAllWorkspaceMembers = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.getAllWorkspaceMembers(req);
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Workspace members retrieved successfully",
+        data: result,
+    });
+};
+
+export const getWorkspaceMember = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.getWorkspaceMember(req);
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Workspace member retrieved successfully",
+        data: result,
+    });
+};
 
 export const addWorkspaceMember = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.addWorkspaceMember(req);
+
+    return res.status(ResponseStatus.CREATED).json({
+        success: true,
+        message: "Workspace member added successfully",
+        data: result,
+    });
 };
-export const getAllWorkspaceMembers = async (req: Request, res: Response) => {
+
+export const updateWorkspaceMember = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.updateWorkspaceMember(req);
+
+    return res.status(ResponseStatus.ACCEPTED).json({
+        success: true,
+        message: "Workspace member updated successfully",
+        data: result,
+    });
 };
-export const getWorkspaceMember = async (req: Request, res: Response) => {
-};
+
 export const removeWorkspaceMember = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.removeWorkspaceMember(req);
+
+    return res.status(ResponseStatus.NO_CONTENT).json({
+        success: true,
+        message: "Workspace member removed successfully",
+        data: result,
+    });
 };

@@ -1,28 +1,42 @@
 import {Router} from "express";
-import * as WorkspaceRouter from "@/controllers/workspace.controller.js";
+import * as WorkspaceController from "@/controllers/workspace.controller.js";
+import * as WorkspaceMemberController from "@/controllers/workspace-member.controller.js";
 import {validationMiddleware} from "@/middlewares/validation.middleware.js";
 import {createWorkspaceSchema, updateWorkspaceSchema} from "@/validations/workspace.validation.js";
+import {addWorkspaceMemberSchema, updateWorkspaceMemberSchema,} from "@/validations/workspace-member.validation.js";
 
 const workspaceRouter = Router();
 
-workspaceRouter.get("/", WorkspaceRouter.getAllWorkspaces);
+workspaceRouter.get("/", WorkspaceController.getAllWorkspaces);
 workspaceRouter.post(
     "/create",
     validationMiddleware(createWorkspaceSchema),
-    WorkspaceRouter.createWorkspace,
+    WorkspaceController.createWorkspace,
 );
-workspaceRouter.put("/update/:id", validationMiddleware(updateWorkspaceSchema), WorkspaceRouter.updateWorkspace);
-workspaceRouter.delete("/delete/:id", WorkspaceRouter.deleteWorkspace);
-//
-// workspaceRouter.get("/members/:id", WorkspaceRouter.getAllWorkspaceMembers);
-// workspaceRouter.get(
-//     "/member/:id/:memberId",
-//     WorkspaceRouter.getWorkspaceMember,
-// );
-// workspaceRouter.post("/add-member", WorkspaceRouter.addWorkspaceMember);
-// workspaceRouter.delete(
-//     "/remove-member/:id/:memberId",
-//     WorkspaceRouter.removeWorkspaceMember,
-// );
+workspaceRouter.put("/update/:id", validationMiddleware(updateWorkspaceSchema), WorkspaceController.updateWorkspace);
+workspaceRouter.delete("/delete/:id", WorkspaceController.deleteWorkspace);
+
+/**
+ * Workspace Members
+ */
+workspaceRouter.get("/members/:id", WorkspaceMemberController.getAllWorkspaceMembers);
+workspaceRouter.get(
+    "/member/:id/:memberId",
+    WorkspaceMemberController.getWorkspaceMember,
+);
+workspaceRouter.post(
+    "/add-member",
+    validationMiddleware(addWorkspaceMemberSchema),
+    WorkspaceMemberController.addWorkspaceMember,
+);
+workspaceRouter.put(
+    "/update-member/:id/:memberId",
+    validationMiddleware(updateWorkspaceMemberSchema),
+    WorkspaceMemberController.updateWorkspaceMember,
+);
+workspaceRouter.delete(
+    "/remove-member/:id/:memberId",
+    WorkspaceMemberController.removeWorkspaceMember,
+);
 
 export default workspaceRouter;

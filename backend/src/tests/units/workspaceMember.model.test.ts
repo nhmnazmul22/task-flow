@@ -1,0 +1,107 @@
+import mongoose from "mongoose";
+import WorkspaceMemberModel from "@/models/workspaceMember.model.js";
+import {WorkspaceMemberRoleEnum, type WorkspaceMemberType} from "@/types/workspace.js";
+import {createUser} from "@/tests/factory/auth.factory.js";
+import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
+
+describe("WorkspaceMember model (collection) testing", () => {
+    const buildBaseMemberData = async (): Promise<WorkspaceMemberType> => {
+        const user = await createUser();
+        const workspace = await createNewWorkspace();
+
+        return {
+            tenantId: workspace.tenant.toString(),
+            workspaceId: workspace._id.toString(),
+            userId: user._id.toString(),
+            role: WorkspaceMemberRoleEnum.MEMBER,
+        };
+    };
+
+    it("creates a workspace member with timestamps", async () => {
+        // Arrange
+        const data = await buildBaseMemberData();
+
+        // Act
+        const member = await WorkspaceMemberModel.create(data);
+
+        // Assert
+        expect(member._id).toBeDefined();
+        expect(member.tenantId.toString()).toBe(data.tenantId);
+        expect(member.workspaceId.toString()).toBe(data.workspaceId);
+        expect(member.userId.toString()).toBe(data.userId);
+        expect(member.createdAt).toBeDefined();
+        expect(member.updatedAt).toBeDefined();
+    });
+
+    it("defaults the role to member when role is omitted", async () => {
+        // Arrange
+        const {role: _role, ...dataWithoutRole} = await buildBaseMemberData();
+
+        // Act
+        const member = await WorkspaceMemberModel.create(
+            dataWithoutRole as WorkspaceMemberType,
+        );
+
+        // Assert
+        expect(member.role).toBe(WorkspaceMemberRoleEnum.MEMBER);
+    });
+
+    it.each(Object.values(WorkspaceMemberRoleEnum))(
+        "accepts the %s workspace member role",
+        async (role) => {
+            // Arrange
+            const data = await buildBaseMemberData();
+
+            // Act
+            const member = await WorkspaceMemberModel.create({...data, role});
+
+            // Assert
+            expect(member.role).toBe(role);
+        },
+    );
+
+    it("rejects a role outside the allowed workspace member roles", async () => {
+        // Arrange
+        const data = await buildBaseMemberData();
+
+        // Act + Assert
+        await expect(
+            WorkspaceMemberModel.create({
+                ...data,
+                role: "super_admin" as unknown as WorkspaceMemberRoleEnum,
+            }),
+        ).rejects.toThrow(/not a valid enum value|Validator failed/i);
+    });
+
+    it("enforces a unique (workspaceId, userId) pair", async () => {
+        // Arrange
+        const data = await buildBaseMemberData();
+        await WorkspaceMemberModel.create(data);
+
+        // Act + Assert
+        await expect(
+            WorkspaceMemberModel.create(data),
+        ).rejects.toMatchObject({code: 11000});
+    });
+
+    it("requires tenantId, workspaceId and userId", async () => {
+        // Arrange
+        const data = await buildBaseMemberData();
+
+        // Act + Assert
+        const {tenantId: _tenantId, ...missingTenant} = data;
+        await expect(
+            WorkspaceMemberModel.create(missingTenant as WorkspaceMemberType),
+        ).rejects.toThrow(mongoose.Error.ValidationError);
+
+        const {workspaceId: _workspaceId, ...missingWorkspace} = data;
+        await expect(
+            WorkspaceMemberModel.create(missingWorkspace as WorkspaceMemberType),
+        ).rejects.toThrow(mongoose.Error.ValidationError);
+
+        const {userId: _userId, ...missingUser} = data;
+        await expect(
+            WorkspaceMemberModel.create(missingUser as WorkspaceMemberType),
+        ).rejects.toThrow(mongoose.Error.ValidationError);
+    });
+})

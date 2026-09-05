@@ -19,6 +19,9 @@ export type WorkspaceDocument = HydratedDocument<WorkspaceType>;
 export enum WorkspaceMemberRoleEnum {
     OWNER = "owner",
     ADMIN = "admin",
+    PROJECT_MANAGER = "project_manager",
+    QUALITY_ASSURANCE = "quality_assurance",
+    DEVELOPER = "developer",
     MEMBER = "member",
 }
 
@@ -27,6 +30,8 @@ export interface WorkspaceMemberType {
     workspaceId: string | typeof Schema.Types.ObjectId;
     userId: string | typeof Schema.Types.ObjectId;
     role: WorkspaceMemberRoleEnum;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
 export type WorkspaceMemberDocument = HydratedDocument<WorkspaceMemberType>;
