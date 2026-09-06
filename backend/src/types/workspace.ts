@@ -26,7 +26,7 @@ export enum WorkspaceMemberRoleEnum {
 }
 
 export interface WorkspaceMemberType {
-    tenantId: string | typeof Schema.Types.ObjectId;
+    tenant: string | typeof Schema.Types.ObjectId;
     workspaceId: string | typeof Schema.Types.ObjectId;
     userId: string | typeof Schema.Types.ObjectId;
     role: WorkspaceMemberRoleEnum;

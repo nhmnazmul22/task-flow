@@ -24,7 +24,7 @@ describe("Workspace member features testing", () => {
             });
 
             await createManyWorkspaceMembers({
-                tenantId: userInfo.tenantId as string,
+                tenant: userInfo.tenantId as string,
                 workspaceId: workspace._id.toString(),
             }, 3);
 
@@ -44,12 +44,13 @@ describe("Workspace member features testing", () => {
                 }),
             );
 
+            console.log(response.body)
             expect(response.body.data).toHaveLength(3);
 
             expect(response.body.data[0]).toEqual(
                 expect.objectContaining({
                     _id: expect.any(String),
-                    tenantId: userInfo.tenantId?.toString(),
+                    tenant: userInfo.tenantId?.toString(),
                     workspaceId: workspace._id.toString(),
 
                     userId: expect.objectContaining({
@@ -223,7 +224,7 @@ describe("Workspace member features testing", () => {
             });
             expect(member).not.toBeNull();
             expect(member?.role).toBe(WorkspaceMemberRoleEnum.DEVELOPER);
-            expect(member?.tenantId?.toString()).toBe(userInfo.tenantId?.toString());
+            expect(member?.tenant?.toString()).toBe(userInfo.tenantId?.toString());
         });
 
         it("defaults role to member when role is not provided", async () => {
@@ -641,7 +642,7 @@ describe("Workspace member features testing", () => {
     });
 
     describe("Authentication", () => {
-        const protectedRoutes: {method: "get" | "post" | "put" | "delete", url: string}[] = [
+        const protectedRoutes: { method: "get" | "post" | "put" | "delete", url: string }[] = [
             {method: "get", url: `/workspaces/members/${new mongoose.Types.ObjectId().toString()}`},
             {
                 method: "get",

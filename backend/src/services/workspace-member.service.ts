@@ -76,7 +76,7 @@ export const addWorkspaceMember = async (req: Request) => {
     }
 
     const member = await WorkspaceMemberRepo.createWorkspaceMember({
-        tenantId: req.authInfo?.tenantId as string,
+        tenant: req.authInfo?.tenantId as string,
         workspaceId,
         userId: payload.userId,
         role: payload.role ?? WorkspaceMemberRoleEnum.MEMBER,

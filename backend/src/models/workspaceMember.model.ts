@@ -5,7 +5,7 @@ import {tenantQueryPlugin} from "@/plugin/tenantQueryPlugin.js";
 
 const WorkspaceMemberSchema = new Schema<WorkspaceMemberType>(
     {
-        tenantId: {
+        tenant: {
             type: Schema.Types.ObjectId,
             ref: "Tenant",
             required: true,
