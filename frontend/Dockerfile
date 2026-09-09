@@ -26,6 +26,6 @@ COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
 
 # Start the nginx server in the foreground
-CMD ["nginx", "-g", "daemon off"]
+CMD ["nginx", "-g", "daemon off;"]
 
 
