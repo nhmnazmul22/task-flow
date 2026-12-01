@@ -4,43 +4,59 @@
 
 Task Flow is a multi-tenant task management system that helps teams organize tasks, projects, boards, and workspaces. It solves the problem of coordinating work across multiple tenants with role-based access control, allowing workspace owners, admins, project managers, QA, and members to collaborate effectively.
 
-## Technical decision
+## VERY IMPORTANT
 
-- Backend framework: Express 5
-- Backend language: TypeScript
-- Database: MongoDB with Mongoose
-- Auth: JWT with bcryptjs and cookie-parser
-- Email service: Resend
-- Validation: Zod
-- Testing: Vitest, Supertest, mongodb-memory-server
-- Frontend framework: React 19
-- Frontend build tool: Vite
-- Frontend styling: Tailwind CSS v4
-- Frontend auth: Supabase
-- Frontend routing: React Router
-- Animations: Framer Motion
-- Icons: Lucide React
+- Be simple, Approach task in a simple, Incremental way.
+- Work incremental ALWAYS, Small, simple steps. Validate and check increment before moving on.
+- Use LATEST apis and packages as of NOW.
+- Always inspect the existing codebase before making changes.
+- Ask questions when requirements are unclear.
+- Follow project-specific instructions when available.
+- Prioritize correctness over speed.
 
-## Coding Standards & Best practices
+## MANDATORY Coding Standards / Styles
 
-- Use path alias @/\* for imports (non-relative)
-- Import file extensions use .js ending
-- Strict TypeScript mode enabled
-- Backend runs on port 5000
-- Frontend runs on port 3000
-- MongoDB required for backend
-- Vitest is the test runner for backend
-- ESLint for frontend linting
+- Do not overengineer. Do not program defensively. Use exception managers only when needed.
+- Identify root cause before fixing issues. Prove with evidence, then fix.
+- Work incrementally with small steps. Validate each increment.
+- Use latest library APIs.
+- Favor clear, concise docstring comments. Be sparing with comments outside docstring.
+- Favor short modules, short methods and functions. Name things clearly.
+- Never use emojis in code or in print statements or logging
+- Keep README.md concise
+- Write clean, readable, and maintainable code.
+- Follow the existing project conventions.
+- Use meaningful variable, function, and component names.
+- Follow DRY, KISS, and SOLID principles where appropriate.
+- Prefer simple solutions over unnecessary abstractions.
+- Write reusable and modular code.
+- Avoid duplicate logic and unnecessary dependencies.
+- Consider performance, security, and scalability.
 
-## Important Rules
+## IMPORTANT - Debugging & Fixing
 
-- Use path alias @/\* for imports (non-relative)
-- Import file extensions use .js ending
-- Backend runs on port 5000, frontend on port 3000
-- MongoDB is required for backend
-- Strict TypeScript mode enabled
-- Vitest is the test runner for backend
+- Understand the root cause before fixing an issue.
+- PROVE THE PROBLEM FIRST - don't guess.
+- Try one test at a time. Be methodical.
+- Don't jump to conclusions. Don't apply workarounds.
+- Avoid temporary workarounds when a proper fix is possible.
+- Do not modify unrelated code.
+- Check for side effects after implementing a fix.
+- Run relevant tests and verify the solution.
+
+<!-- CODEGRAPH_START -->
+
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+
+<!-- CODEGRAPH_END -->
 
 ## For more Information or Workflow you need check planing directory
 
-@planing/PLAN.md
+@planing
