@@ -44,6 +44,6 @@ This is the Express.js backend for the Task Flow multi-tenant task management sy
 - Never use emojis in code or in print statements or logging.
 - Follow the tenant separation rules.
 
-## For Planing you need to look to the planing directory that place one level up of backend folder.
+## For Planing you need to look to the planing directory that place one level up of backend folder
 
 @../planing/BACKEND_PLAN.md
