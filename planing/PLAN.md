@@ -6,6 +6,10 @@ This is our application root plan file. For, frontend and backend plan you can f
 
 ## BACKEND Plan - @BACKEND_PLAN.md
 
+## Frontend architecture - @../frontend/architecture.md
+
+## BACKEND architecture - @../backend/architecture.md
+
 ## Important rules on documentations
 
 Each feature need to be comprehensively documented inside the /planning/docs directory. Each feature have specific files for docs. Docs must be in Markdown format and make sure follow these rules:
