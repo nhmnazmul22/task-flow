@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import ResponseStatus from "@/config/status.js";
 import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
 import {createManyWorkspaceMembers} from "@/tests/factory/workspaceMember.factory.js";
+import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
 
 describe("Workspace member list features testing", () => {
         it("admin can get all members of his workspace with proper populate", async () => {
@@ -19,7 +20,8 @@ describe("Workspace member list features testing", () => {
 
             expectResponse(response, ResponseStatus.SUCCESS);
             expect(response.body).toEqual(expect.objectContaining({success: true, message: "Workspace members retrieved successfully", data: expect.any(Array)}));
-            expect(response.body.data).toHaveLength(3);
+            // 3 created members + 1 owner = 4 total
+            expect(response.body.data).toHaveLength(4);
             expect(response.body.data[0]).toEqual(expect.objectContaining({
                 _id: expect.any(String),
                 tenant: userInfo.tenantId?.toString(),
@@ -31,7 +33,7 @@ describe("Workspace member list features testing", () => {
             }));
         });
 
-        it("returns an empty list when the workspace has no members", async () => {
+        it("returns owner member when the workspace has no additional members", async () => {
             const {authCookies, userInfo} = await getAuth();
             const workspace = await createNewWorkspace({owner: userInfo._id.toString(), tenant: userInfo.tenantId as string});
             const response = await request(app)
@@ -40,7 +42,9 @@ describe("Workspace member list features testing", () => {
                 .send();
 
             expectResponse(response, ResponseStatus.SUCCESS);
-            expect(response.body.data).toEqual([]);
+            // Should have the owner member
+            expect(response.body.data).toHaveLength(1);
+            expect(response.body.data[0].role).toBe(WorkspaceMemberRoleEnum.OWNER);
         });
 
         it("returns 404 when the workspace does not exist", async () => {

@@ -7,6 +7,7 @@ import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
 import {AppError} from "@/errors/appError.js";
 import type {updateWorkspacePayloadType} from "@/validations/workspace.validation.js";
 import ResponseStatus from "@/config/status.js";
+import {getTenantId} from "@/lib/asyncStore.js";
 
 
 export const getAllWorkspaces = async () => {
@@ -18,10 +19,11 @@ export const createWorkspace = async (req: Request) => {
     const session = await mongoose.startSession();
 
     const payload = req.body;
+    const tenantId = getTenantId();
     const data = {
         name: payload.name,
         slug: payload.slug ?? generateSlug(payload.name),
-        tenant: req.authInfo?.tenantId as string,
+        tenant: tenantId,
         owner: req.authInfo?.userId as string,
     };
 
@@ -35,7 +37,7 @@ export const createWorkspace = async (req: Request) => {
     // add the member into the workspace
     await createWorkspaceMember(
         {
-            tenantId: workspace.tenant,
+            tenant: tenantId,
             userId: workspace.owner,
             workspaceId: workspace._id.toString(),
             role: WorkspaceMemberRoleEnum.OWNER,

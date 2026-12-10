@@ -3,6 +3,7 @@ import WorkspaceMemberModel from "@/models/workspaceMember.model.js";
 import {WorkspaceMemberRoleEnum, type WorkspaceMemberType} from "@/types/workspace.js";
 import {createUser} from "@/tests/factory/auth.factory.js";
 import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
+import {tenantContext} from "@/lib/asyncStore.js";
 
 describe("WorkspaceMember model (collection) testing", () => {
     const buildBaseMemberData = async (): Promise<WorkspaceMemberType> => {
@@ -10,11 +11,15 @@ describe("WorkspaceMember model (collection) testing", () => {
         const workspace = await createNewWorkspace();
 
         return {
-            tenantId: workspace.tenant.toString(),
+            tenant: workspace.tenant.toString(),
             workspaceId: workspace._id.toString(),
             userId: user._id.toString(),
             role: WorkspaceMemberRoleEnum.MEMBER,
         };
+    };
+
+    const runWithTenantContext = async (tenantId: string, fn: () => Promise<void>) => {
+        await tenantContext.run({tenantId, userId: ""}, fn);
     };
 
     it("creates a workspace member with timestamps", async () => {
@@ -22,11 +27,14 @@ describe("WorkspaceMember model (collection) testing", () => {
         const data = await buildBaseMemberData();
 
         // Act
-        const member = await WorkspaceMemberModel.create(data);
+        let member: any;
+        await runWithTenantContext(data.tenant, async () => {
+            member = await WorkspaceMemberModel.create(data);
+        });
 
         // Assert
         expect(member._id).toBeDefined();
-        expect(member.tenantId.toString()).toBe(data.tenantId);
+        expect(member.tenant.toString()).toBe(data.tenant);
         expect(member.workspaceId.toString()).toBe(data.workspaceId);
         expect(member.userId.toString()).toBe(data.userId);
         expect(member.createdAt).toBeDefined();
@@ -38,9 +46,12 @@ describe("WorkspaceMember model (collection) testing", () => {
         const {role: _role, ...dataWithoutRole} = await buildBaseMemberData();
 
         // Act
-        const member = await WorkspaceMemberModel.create(
-            dataWithoutRole as WorkspaceMemberType,
-        );
+        let member: any;
+        await runWithTenantContext(dataWithoutRole.tenant, async () => {
+            member = await WorkspaceMemberModel.create(
+                dataWithoutRole as WorkspaceMemberType,
+            );
+        });
 
         // Assert
         expect(member.role).toBe(WorkspaceMemberRoleEnum.MEMBER);
@@ -53,7 +64,10 @@ describe("WorkspaceMember model (collection) testing", () => {
             const data = await buildBaseMemberData();
 
             // Act
-            const member = await WorkspaceMemberModel.create({...data, role});
+            let member: any;
+            await runWithTenantContext(data.tenant, async () => {
+                member = await WorkspaceMemberModel.create({...data, role});
+            });
 
             // Assert
             expect(member.role).toBe(role);
@@ -65,43 +79,56 @@ describe("WorkspaceMember model (collection) testing", () => {
         const data = await buildBaseMemberData();
 
         // Act + Assert
-        await expect(
-            WorkspaceMemberModel.create({
-                ...data,
-                role: "super_admin" as unknown as WorkspaceMemberRoleEnum,
-            }),
-        ).rejects.toThrow(/not a valid enum value|Validator failed/i);
+        await runWithTenantContext(data.tenant, async () => {
+            await expect(
+                WorkspaceMemberModel.create({
+                    ...data,
+                    role: "super_admin" as unknown as WorkspaceMemberRoleEnum,
+                }),
+            ).rejects.toThrow(/not a valid enum value|Validator failed/i);
+        });
     });
 
     it("enforces a unique (workspaceId, userId) pair", async () => {
         // Arrange
         const data = await buildBaseMemberData();
-        await WorkspaceMemberModel.create(data);
+
+        await runWithTenantContext(data.tenant, async () => {
+            await WorkspaceMemberModel.create(data);
+        });
 
         // Act + Assert
-        await expect(
-            WorkspaceMemberModel.create(data),
-        ).rejects.toMatchObject({code: 11000});
+        await runWithTenantContext(data.tenant, async () => {
+            await expect(
+                WorkspaceMemberModel.create(data),
+            ).rejects.toMatchObject({code: 11000});
+        });
     });
 
-    it("requires tenantId, workspaceId and userId", async () => {
+    it("requires tenant, workspaceId and userId", async () => {
         // Arrange
         const data = await buildBaseMemberData();
 
         // Act + Assert
-        const {tenantId: _tenantId, ...missingTenant} = data;
-        await expect(
-            WorkspaceMemberModel.create(missingTenant as WorkspaceMemberType),
-        ).rejects.toThrow(mongoose.Error.ValidationError);
+        await runWithTenantContext(data.tenant, async () => {
+            const {tenant: _tenant, ...missingTenant} = data;
+            await expect(
+                WorkspaceMemberModel.create(missingTenant as WorkspaceMemberType),
+            ).rejects.toThrow(mongoose.Error.ValidationError);
+        });
 
-        const {workspaceId: _workspaceId, ...missingWorkspace} = data;
-        await expect(
-            WorkspaceMemberModel.create(missingWorkspace as WorkspaceMemberType),
-        ).rejects.toThrow(mongoose.Error.ValidationError);
+        await runWithTenantContext(data.tenant, async () => {
+            const {workspaceId: _workspaceId, ...missingWorkspace} = data;
+            await expect(
+                WorkspaceMemberModel.create(missingWorkspace as WorkspaceMemberType),
+            ).rejects.toThrow(mongoose.Error.ValidationError);
+        });
 
-        const {userId: _userId, ...missingUser} = data;
-        await expect(
-            WorkspaceMemberModel.create(missingUser as WorkspaceMemberType),
-        ).rejects.toThrow(mongoose.Error.ValidationError);
+        await runWithTenantContext(data.tenant, async () => {
+            const {userId: _userId, ...missingUser} = data;
+            await expect(
+                WorkspaceMemberModel.create(missingUser as WorkspaceMemberType),
+            ).rejects.toThrow(mongoose.Error.ValidationError);
+        });
     });
 })

@@ -4,6 +4,7 @@ import * as WorkspaceMemberController from "@/controllers/workspace-member.contr
 import {validationMiddleware} from "@/middlewares/validation.middleware.js";
 import {createWorkspaceSchema, updateWorkspaceSchema} from "@/validations/workspace.validation.js";
 import {addWorkspaceMemberSchema, updateWorkspaceMemberSchema,} from "@/validations/workspace-member.validation.js";
+import {workspaceOwnerOrAdminMiddleware} from "@/middlewares/rbac.middleware.js";
 
 const workspaceRouter = Router();
 
@@ -26,16 +27,19 @@ workspaceRouter.get(
 );
 workspaceRouter.post(
     "/add-member",
+    workspaceOwnerOrAdminMiddleware,
     validationMiddleware(addWorkspaceMemberSchema),
     WorkspaceMemberController.addWorkspaceMember,
 );
 workspaceRouter.put(
     "/update-member/:id/:memberId",
+    workspaceOwnerOrAdminMiddleware,
     validationMiddleware(updateWorkspaceMemberSchema),
     WorkspaceMemberController.updateWorkspaceMember,
 );
 workspaceRouter.delete(
     "/remove-member/:id/:memberId",
+    workspaceOwnerOrAdminMiddleware,
     WorkspaceMemberController.removeWorkspaceMember,
 );
 
