@@ -42,6 +42,46 @@ export const updateWorkspaceMember = async (req: Request, res: Response) => {
     });
 };
 
+export const updateMemberProfile = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.updateMemberProfile(req);
+
+    return res.status(ResponseStatus.ACCEPTED).json({
+        success: true,
+        message: "Member profile updated successfully",
+        data: result,
+    });
+};
+
+export const disableWorkspaceMember = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.disableWorkspaceMember(req);
+
+    return res.status(ResponseStatus.ACCEPTED).json({
+        success: true,
+        message: "Workspace member disabled successfully",
+        data: result,
+    });
+};
+
+export const enableWorkspaceMember = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.enableWorkspaceMember(req);
+
+    return res.status(ResponseStatus.ACCEPTED).json({
+        success: true,
+        message: "Workspace member enabled successfully",
+        data: result,
+    });
+};
+
+export const hardDeleteWorkspaceMember = async (req: Request, res: Response) => {
+    const result = await WorkspaceMemberService.hardDeleteWorkspaceMember(req);
+
+    return res.status(ResponseStatus.NO_CONTENT).json({
+        success: true,
+        message: "Workspace member deleted successfully",
+        data: result,
+    });
+};
+
 export const removeWorkspaceMember = async (req: Request, res: Response) => {
     const result = await WorkspaceMemberService.removeWorkspaceMember(req);
 

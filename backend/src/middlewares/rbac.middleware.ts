@@ -51,6 +51,70 @@ export const workspaceOwnerOrAdminMiddleware = async (
   next();
 };
 
+export const workspaceMemberProfileMiddleware = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const workspaceId = req.params.id;
+  const targetMemberId = req.params.memberId;
+
+  if (!workspaceId) {
+    throw new AppError(ResponseStatus.BAD_REQUEST, "Workspace id is required");
+  }
+
+  if (!targetMemberId) {
+    throw new AppError(ResponseStatus.BAD_REQUEST, "Member id is required");
+  }
+
+  const userId = req.authInfo?.userId;
+
+  if (!userId) {
+    throw new AppError(ResponseStatus.UNAUTHORIZED, "User not authenticated");
+  }
+
+  // Check if workspace exists first
+  const workspace = await WorkspaceRepo.findWorkspaceByQuery({ _id: workspaceId });
+
+  if (!workspace) {
+    throw new AppError(ResponseStatus.NOT_FOUND, "Workspace not found");
+  }
+
+  // Find requester's membership
+  const requester = await WorkspaceMemberRepo.findWorkspaceMemberByQuery({
+    workspaceId,
+    userId,
+  });
+
+  if (!requester) {
+    throw new AppError(ResponseStatus.FORBIDDEN, "User is not a member of this workspace");
+  }
+
+  // Find target member first to get their userId
+  const targetMember = await WorkspaceMemberRepo.findWorkspaceMemberByQuery({
+    workspaceId,
+    _id: targetMemberId,
+  });
+
+  if (!targetMember) {
+    throw new AppError(ResponseStatus.NOT_FOUND, "Workspace member not found");
+  }
+
+  // Allow if requester is owner/admin OR if requester is updating their own profile
+  const isOwnerOrAdmin = [WorkspaceMemberRoleEnum.OWNER, WorkspaceMemberRoleEnum.ADMIN].includes(requester.role);
+  const isSelf = requester.userId.toString() === targetMember.userId.toString();
+
+  if (!isOwnerOrAdmin && !isSelf) {
+    throw new AppError(
+      ResponseStatus.FORBIDDEN,
+      "You can only update your own profile",
+    );
+  }
+
+  req.workspaceMember = requester;
+  next();
+};
+
 declare global {
   namespace Express {
     interface Request {

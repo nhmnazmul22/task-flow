@@ -3,6 +3,16 @@ import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
 import mongoose, {Model, Schema} from "mongoose";
 import {tenantQueryPlugin} from "@/plugin/tenantQueryPlugin.js";
 
+const MemberProfileSchema = new Schema(
+    {
+        bio: {type: String, trim: true, maxlength: 500},
+        avatarUrl: {type: String, trim: true},
+        phone: {type: String, trim: true},
+        timezone: {type: String, trim: true},
+    },
+    {_id: false},
+);
+
 const WorkspaceMemberSchema = new Schema<WorkspaceMemberType>(
     {
         tenant: {
@@ -26,6 +36,23 @@ const WorkspaceMemberSchema = new Schema<WorkspaceMemberType>(
             trim: true,
             enum: Object.values(WorkspaceMemberRoleEnum),
             default: WorkspaceMemberRoleEnum.MEMBER,
+        },
+        isActive: {
+            type: Boolean,
+            default: true,
+        },
+        disabledAt: {
+            type: Date,
+            default: null,
+        },
+        disabledBy: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+        profile: {
+            type: MemberProfileSchema,
+            default: {},
         },
     },
     {

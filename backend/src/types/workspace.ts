@@ -25,11 +25,22 @@ export enum WorkspaceMemberRoleEnum {
     MEMBER = "member",
 }
 
+export interface MemberProfileType {
+    bio?: string;
+    avatarUrl?: string;
+    phone?: string;
+    timezone?: string;
+}
+
 export interface WorkspaceMemberType {
     tenant: string | typeof Schema.Types.ObjectId;
     workspaceId: string | typeof Schema.Types.ObjectId;
     userId: string | typeof Schema.Types.ObjectId;
     role: WorkspaceMemberRoleEnum;
+    isActive: boolean;
+    disabledAt?: Date | null;
+    disabledBy?: string | typeof Schema.Types.ObjectId | null;
+    profile?: MemberProfileType;
     createdAt?: Date;
     updatedAt?: Date;
 }

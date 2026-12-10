@@ -4,7 +4,7 @@ import type {
   WorkspaceMemberType,
 } from "@/types/workspace.js";
 import type { ClientSession } from "mongoose";
-import type { updateWorkspaceMemberPayloadType } from "@/validations/workspace-member.validation.js";
+import type { updateWorkspaceMemberPayloadType, updateMemberProfilePayloadType, disableMemberPayloadType } from "@/validations/workspace-member.validation.js";
 
 export const createWorkspaceMember = async (
   data: WorkspaceMemberType,
@@ -43,6 +43,43 @@ export const updateWorkspaceMember = async (
   data: updateWorkspaceMemberPayloadType,
 ): Promise<WorkspaceMemberDocument | null> => {
   return await WorkspaceMemberModel.findByIdAndUpdate(memberId, data, {
+    returnDocument: "after",
+  });
+};
+
+export const updateMemberProfile = async (
+  memberId: string,
+  data: updateMemberProfilePayloadType,
+): Promise<WorkspaceMemberDocument | null> => {
+  return await WorkspaceMemberModel.findByIdAndUpdate(memberId, {profile: data}, {
+    returnDocument: "after",
+  });
+};
+
+export const disableWorkspaceMember = async (
+  memberId: string,
+  disabledBy: string,
+  reason?: string,
+): Promise<WorkspaceMemberDocument | null> => {
+  return await WorkspaceMemberModel.findByIdAndUpdate(memberId, {
+    isActive: false,
+    disabledAt: new Date(),
+    disabledBy,
+    profile: {$set: {disableReason: reason}},
+  }, {
+    returnDocument: "after",
+  });
+};
+
+export const enableWorkspaceMember = async (
+  memberId: string,
+): Promise<WorkspaceMemberDocument | null> => {
+  return await WorkspaceMemberModel.findByIdAndUpdate(memberId, {
+    isActive: true,
+    disabledAt: null,
+    disabledBy: null,
+    profile: {$unset: {disableReason: ""}},
+  }, {
     returnDocument: "after",
   });
 };
