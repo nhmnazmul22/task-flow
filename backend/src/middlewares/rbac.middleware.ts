@@ -204,16 +204,4 @@ export const projectManagerOrOwnerAdminMiddleware = async (
   next();
 };
 
-declare global {
-  namespace Express {
-    interface Request {
-      workspaceMember?: {
-        _id: string;
-        workspaceId: string;
-        userId: string;
-        role: WorkspaceMemberRoleEnum;
-        tenant: string;
-      };
-    }
-  }
-}
+

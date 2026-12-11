@@ -92,7 +92,7 @@
 
 - Create Project model, types, validation
 - Create Project controller, service, repository
-- Create Project routes (create, add members, remove members)
+- Create Project routes (create, delete, update, add members, remove members)
 - Add tests for project features
 
 ### Phase 4 - Boards

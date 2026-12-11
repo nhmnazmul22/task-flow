@@ -18,6 +18,16 @@ declare global {
       authInfo?: TokenPayloadType;
       tokenInfo?: IToken;
     }
+
+    interface Request {
+      workspaceMember?: {
+        _id: string;
+        workspaceId: string;
+        userId: string;
+        role: WorkspaceMemberRoleEnum;
+        tenant: string;
+      };
+    }
   }
 }
 
