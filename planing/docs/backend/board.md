@@ -1,207 +1,224 @@
 # Phase 4: Boards Feature Documentation
 
 ## Overview
-Phase 4 implements the Boards feature for the Task Flow backend, allowing teams to organize work into boards with columns. Boards are associated with workspaces and can be managed by owners and admins.
+
+Phase 4 adds boards and board columns to the Task Flow backend. A board is a place inside a workspace where work is grouped into columns such as backlog, task, in progress, QA, and completed.
+
+Boards make the work of a workspace visible in one place. Columns give that work an order and a stage. Every board belongs to one workspace, and every column belongs to one board.
+
+## Why It Is Needed
+
+- A workspace alone is too broad to show what is being worked on right now.
+- Teams need named stages to move work through, instead of a flat list of items.
+- Later phases (tasks) need a column to live in and a board to belong to.
+
+## Data Model
+
+Boards and columns are stored in two separate collections. Columns are not embedded inside a board, so a column can be read, moved, or deleted on its own without rewriting the whole board.
+
+### Board
+
+| Field       | Type     | Notes                                        |
+| ----------- | -------- | -------------------------------------------- |
+| tenant      | ObjectId | Set automatically from the request context   |
+| workspaceId | ObjectId | Workspace that owns the board                |
+| name        | string   | Must be unique inside the workspace          |
+| isActive    | boolean  | Defaults to true                             |
+| createdAt / updatedAt | Date | Added by timestamps                        |
+
+A unique index on `tenant`, `workspaceId`, and `name` stops two boards with the same name in one workspace.
+
+### Board Column
+
+| Field    | Type     | Notes                                                   |
+| -------- | -------- | ------------------------------------------------------- |
+| tenant   | ObjectId | Set automatically from the request context              |
+| boardId  | ObjectId | Board that owns the column                              |
+| title    | string   | Display name                                            |
+| status   | string   | One of backlog, task, inProgress, QA, completed         |
+| cards    | string[] | Ids of the tasks currently in this column               |
+| position | number   | Order of the column on the board                        |
+
+A unique index on `tenant`, `boardId`, and `status` stops two columns with the same status on one board.
 
 ## Implemented Features
 
-### 1. Board Create
+### 1. Create Board
+
 **Endpoint:** `POST /workspaces/:id/boards`
-- **Authentication:** Requires JWT authentication via authToken cookie
-- **Authorization:** Owner or admin of the workspace only
-- **Request Body:**
-  - `name` (required): Board name
-- **Response:** `201 Created` with board details
-- **Default Columns:** Automatically creates 5 default columns:
-  - backlog
-  - task
-  - inProgress
-  - QA
-  - completed
 
-### 2. Board Update
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Owner, admin, project manager, or QA.
+- **Request Body:** `name`
+- **Response:** `201 Created` with the board and its default columns.
+- **Defaults:** Five columns are created in this order: backlog, task, inProgress, QA, completed.
+- **Conflict:** `409 Conflict` when the workspace already has a board with the same name.
+
+### 2. List Boards
+
+**Endpoint:** `GET /workspaces/:id/boards`
+
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Any member of the workspace.
+- **Response:** `200 OK` with the boards of the workspace.
+
+### 3. Get One Board
+
+**Endpoint:** `GET /workspaces/:id/boards/:boardId`
+
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Any member of the workspace.
+- **Response:** `200 OK` with the board and its columns.
+- **Not Found:** `404 Not Found` when the board does not belong to the workspace.
+
+### 4. Update Board
+
 **Endpoint:** `PUT /workspaces/:id/boards/:boardId`
-- **Authentication:** Requires JWT authentication
-- **Authorization:** Owner or admin of the workspace only
-- **Request Body:**
-  - `name` (optional): Updated board name
-  - `isActive` (optional): Whether the board is active
-- **Response:** `200 OK` with updated board details
 
-### 3. Board Delete
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Owner, admin, project manager, or QA.
+- **Request Body:** `name` and/or `isActive`.
+- **Response:** `200 OK` with the updated board.
+
+### 5. Delete Board
+
 **Endpoint:** `DELETE /workspaces/:id/boards/:boardId`
-- **Authentication:** Requires JWT authentication
-- **Authorization:** Owner or admin of the workspace only
-- **Response:** `204 No Content` on success
-- **Protection:** Returns `409 Conflict` if board has columns with cards
 
-### 3. Board Columns Management
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Owner, admin, project manager, or QA.
+- **Response:** `204 No Content`.
+- **Protection:** `409 Conflict` when any column of the board still holds cards.
+- **Side Effect:** The columns of the board are deleted with it.
+
+### 6. List Columns
+
+**Endpoint:** `GET /workspaces/:id/boards/:boardId/columns`
+
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Any member of the workspace.
+- **Response:** `200 OK` with the columns ordered by position.
+
+### 7. Create Column
+
 **Endpoint:** `POST /workspaces/:id/boards/:boardId/columns`
-- **Authentication:** Requires JWT authentication
-- **Authorization:** Owner or admin of the workspace only
-- **Request Body:**
-  - `columns` (required): Array of column configurations:
-    - `title` (required): Column title
-    - `status` (optional): Column status ("backlog", "task", "inProgress", "QA", "completed")
 
-**Endpoint:** `PUT /workspaces/:id/boards/:boardId/columns/reorder`
-- **Authentication:** Requires JWT authentication
-- **Authorization:** Owner or admin of the workspace only
-- **Request Body:**
-  - `columnIds` (required): Array of column IDs in desired order
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Owner, admin, project manager, or QA.
+- **Request Body:** `title`, `status`
+- **Response:** `201 Created` with the new column.
+- **Position:** Placed after the current last column.
+- **Conflict:** `409 Conflict` when the board already has a column with that status.
 
-**Endpoint:** `DELETE /workspaces/:id/boards/:boardId/columns/:columnId`
-- **Authentication:** Requires JWT authentication
-- **Authorization:** Owner or admin of the workspace only
-- **Parameters:**
-  - `columnId` (required): Column ID to delete
-
-### 3. Board Columns CRUD
-**Endpoint:** `POST /workspaces/:id/boards/:boardId/columns`
-- Creates new columns for a board
+### 8. Update Column
 
 **Endpoint:** `PUT /workspaces/:id/boards/:boardId/columns/:columnId`
-- Updates a column's title and/or status
+
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Owner, admin, project manager, or QA.
+- **Request Body:** `title` and/or `status`
+- **Response:** `200 OK` with the updated column.
+- **Conflict:** `409 Conflict` when the new status is already used on the board.
+
+### 9. Reorder Columns
+
+**Endpoint:** `PUT /workspaces/:id/boards/:boardId/columns/reorder`
+
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Owner, admin, project manager, or QA.
+- **Request Body:** `columnIds` in the wanted order.
+- **Response:** `200 OK` with the columns in their new order.
+- **Validation:** `400 Bad Request` when the list is not exactly the set of columns of the board, or when an id appears twice.
+
+### 10. Delete Column
 
 **Endpoint:** `DELETE /workspaces/:id/boards/:boardId/columns/:columnId`
-- Deletes a column from a board
 
-## Architecture
+- **Authentication:** Requires the authToken cookie.
+- **Authorization:** Owner, admin, project manager, or QA.
+- **Response:** `204 No Content`.
+- **Protection:** `409 Conflict` when the column still holds cards.
 
-### CSR Pattern
-The implementation follows the Controller-Service-Repository (CSR) architecture:
-- **Controllers:** Handle HTTP requests and delegate to services
-- **Services:** contain business logic and permission checks
-- **Repositories:** Handle direct MongoDB operations via Mongoose
+## How It Is Implemented
+
+The feature follows the CSR layout used by the rest of the backend.
+
+| Layer      | Board file                            | Column file                            |
+| ---------- | ------------------------------------- | -------------------------------------- |
+| Types      | `src/types/board.ts`                  | `src/types/board.ts`                   |
+| Model      | `src/models/board.model.ts`           | `src/models/board-column.model.ts`     |
+| Validation | `src/validations/board.validation.ts` | `src/validations/board.validation.ts`  |
+| Repository | `src/repositories/board.repo.ts`      | `src/repositories/board-column.repo.ts`|
+| Service    | `src/services/board.service.ts`       | `src/services/board-column.service.ts` |
+| Controller | `src/controllers/board.controller.ts` | `src/controllers/board-column.controller.ts` |
+| Route      | `src/routes/board.route.ts`           | `src/routes/board-column.route.ts`     |
+
+### Request Flow
+
+1. The request reaches the `boardRouter` mounted under `/workspaces`.
+2. `authMiddleware` reads the JWT from the cookie and sets `req.authInfo`.
+3. `tenantMiddleware` opens the tenant context used by the data layer.
+4. The board middleware confirms the requester is a member, or has a board role.
+5. `validationMiddleware` checks the body with the Zod schema.
+6. The controller calls the service and writes the response.
+7. The service loads the workspace or board, checks rules, and calls the repository.
+8. The repository talks to Mongoose. The tenant plugin adds the tenant filter.
 
 ### Tenant Separation
-- All board data is automatically filtered by tenantId via the `tenantQueryPlugin`
-- Each board belongs to a workspace, which belongs to a tenant
-- Multi-tenant data isolation is enforced at the database level
 
-### RBAC Permissions
-- **Board Create:** Owner or admin of the workspace
-- **Board Update:** Owner or admin
-- **Board Delete:** Owner or admin
-- **Board Columns CRUD:** Owner or admin
+Both models use `tenantQueryPlugin`. Every read, update, and delete is filtered by the tenant of the request, and every new document gets the tenant of the request. The code still passes an explicit tenant to `deleteMany` and `bulkWrite`, because those calls do not run the query hooks.
 
-## API Routes
+### Column Order
 
-| Method | Route | Description | Auth Required |
-|--------|-------|-------------|---------------|
-| POST | `/workspaces/:id/boards` | Create board | Owner/Admin |
-| PUT | `/workspaces/:id/boards/:boardId` | Update board | Owner/Admin |
-| DELETE | `/workspaces/:id/boards/:boardId` | Delete board | Owner/Admin |
-| POST | `/workspaces/:id/boards/:boardId/columns` | Create columns | Owner/Admin |
-| PUT | `/workspaces/:id/boards/:boardId/columns/reorder` | Reorder columns | Owner/Admin |
-| DELETE | `/workspaces/:id/boards/:boardId/columns/:columnId` | Delete column | Owner/Admin |
+Each column stores its own `position`. Reordering writes the new position of every column in one `bulkWrite`, so a partial order is never saved.
 
-## Type Definitions
+## Routes
 
-### BoardType
-```typescript
-export interface BoardType {
-    tenant: string | typeof Schema.Types.ObjectId;
-    workspaceId: string | typeof Schema.Types.ObjectId;
-    name: string;
-    columns: BoardColumnType[];
-    isActive?: boolean;
-    createdAt?: Date;
-    updatedAt?: Date;
-}
-```
+| Method | Route                                                     | Description      | Allowed Roles                          |
+| ------ | --------------------------------------------------------- | ---------------- | -------------------------------------- |
+| POST   | `/workspaces/:id/boards`                                  | Create board     | Owner, Admin, PM, QA                   |
+| GET    | `/workspaces/:id/boards`                                  | List boards      | Any workspace member                   |
+| GET    | `/workspaces/:id/boards/:boardId`                         | Get board        | Any workspace member                   |
+| PUT    | `/workspaces/:id/boards/:boardId`                         | Update board     | Owner, Admin, PM, QA                   |
+| DELETE | `/workspaces/:id/boards/:boardId`                         | Delete board     | Owner, Admin, PM, QA                   |
+| GET    | `/workspaces/:id/boards/:boardId/columns`                 | List columns     | Any workspace member                   |
+| POST   | `/workspaces/:id/boards/:boardId/columns`                 | Create column    | Owner, Admin, PM, QA                   |
+| PUT    | `/workspaces/:id/boards/:boardId/columns/reorder`         | Reorder columns  | Owner, Admin, PM, QA                   |
+| PUT    | `/workspaces/:id/boards/:boardId/columns/:columnId`       | Update column    | Owner, Admin, PM, QA                   |
+| DELETE | `/workspaces/:id/boards/:boardId/columns/:columnId`       | Delete column    | Owner, Admin, PM, QA                   |
 
-### BoardColumnType
-```typescript
-export interface BoardColumnType {
-    id: string;
-    title: string;
-    status: "backlog" | "task" | "inProgress" | "QA" | "completed";
-    cards: string[]; // card IDs
-    position: number;
-}
-```
+## Tests
 
-### BoardColumnFormType
-```typescript
-export interface BoardColumnFormType {
-    title: string;
-    status: "backlog" | "task" | "inProgress" | "QA" | "completed";
-}
-```
+Tests live in `src/tests/feature/board/board.test.ts` and `src/tests/feature/board/board-column.test.ts`.
 
-## Test Coverage
+### Board Tests
 
-### Test Categories
-1. **Board Create Tests:**
-   - Owner can create a board
-   - Admin can create a board
-   - Rejects creation when name is missing
-   - Rejects creation with invalid status
+- Creates a board and the five default columns in the right order.
+- Rejects a duplicate board name in the same workspace.
+- Rejects a board without a name.
+- Lists the boards of a workspace.
+- Gets one board with its columns.
+- Updates a board.
+- Deletes an empty board and its columns.
+- Rejects deleting a board whose columns hold cards.
+- Rejects a plain member from creating a board.
+- Allows a project manager and a QA member to create a board.
+- Rejects a user who is not a member of the workspace.
 
-2. **Board Update Tests:**
-   - Owner can update a board
-   - Admin can update a board
-   - Rejects update when name is missing
+### Column Tests
 
-3. **Board Delete Tests:**
-   - Owner can delete a board
-   - Admin can delete a board
-   - Rejects delete when board has columns with cards
+- Lists the default columns with positions 0 to 4.
+- Rejects creating a column with a status that already exists.
+- Creates a column again after that status was removed.
+- Updates a column title.
+- Reorders all columns.
+- Rejects a reorder that does not include every column.
+- Rejects deleting a column that holds cards.
+- Deletes an empty column.
 
-4. **Board Column Tests:**
-   - Owner can create columns
-   - Owner can update a column
-   - Owner can delete a column
-   - Owner can reorder columns
+## Rules To Remember
 
-## Implementation Details
-
-### Files Created (12 new files):
-1. `src/types/board.ts` - Board and column types/interfaces
-2. `src/models/board.model.ts` - Mongoose schema with tenantQueryPlugin
-3. `src/models/board-column.model.ts` - Board column schema
-4. `src/validations/board.validation.ts` - Zod validation schemas
-5. `src/repositories/board.repo.ts` - Board data access layer
-6. `src/repositories/board-column.repo.ts` - Board column data access layer
-7. `src/services/board.service.ts` - Board business logic
-8. `src/services/board-column.service.ts` - Board column business logic
-9. `src/controllers/board.controller.ts` - Board HTTP handlers
-10. `src/controllers/board-column.controller.ts` - Board column HTTP handlers
-11. `src/routes/board.route.ts` - Board route definitions
-12. `src/tests/feature/board.test.ts` - Board feature tests
-
-### Test Results
-- Board create tests: 4/4 passing
-- Board update tests: 3/3 passing
-- Board delete tests: 3/3 passing
-- Board column tests: 4/4 passing
-
-### Sample Test Cases
-- **Board Create:** Owner creates a board with automatic default columns
-- **Board Update:** Admin updates board name and active status
-- **Board Delete:** Owner deletes a board (fails if columns have cards)
-- **Column Create:** Owner adds new columns with specified statuses
-- **Column Reorder:** Owner rearranges columns by dragging/dropping
-- **Column Delete:** Owner removes a column from a board
-
-## Dependencies
-- **Mongoose:** MongoDB ODM with `tenantQueryPlugin` for auto tenant injection
-- **Zod:** Schema validation for request bodies
-- **Express:** HTTP framework with JWT authentication via cookies
-- **Supertest:** API testing framework
-- **Mongodb Memory Server:** In-memory testing database
-
-## Migration Notes
-- Board columns are automatically created with default statuses when a board is created
-- Column IDs follow the format: `{boardId}-{status}` (e.g., "boardId-backlog")
-- Board deletion prevents deletion if columns contain cards, ensuring data integrity
-- All board operations enforce RBAC permissions through the middleware system
-
-## Development Notes
-- All implementations follow the existing codebase patterns established in Phases 1-3
-- TypeScript strict mode is enabled where possible
-- Proper error handling with custom `AppError` class
-- All middleware properly augments the Express `Request` type via global declaration
-- The implementation maintains consistency with the existing Projects feature (Phase 3)
-<tool_call>
+- A board always belongs to exactly one workspace.
+- A column always belongs to exactly one board.
+- Deleting a board does not remove work silently. Cards must be removed first.
+- A column status is unique per board, so a board can never have two "inProgress" columns.
+- Read routes are open to every workspace member. Write routes need a board management role.

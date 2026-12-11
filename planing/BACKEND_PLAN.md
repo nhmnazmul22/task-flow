@@ -26,6 +26,9 @@
 - Add a member to a workspace
 - Update a workspace member role
 - Remove a member from a workspace
+- Update own member profile
+- Disable and enable a member (owner or admin only)
+- Delete a member (owner or admin only)
 
 ### Tenant
 
@@ -35,6 +38,14 @@
 
 - Email verification email
 - Password reset email
+- Workspace invitation email
+
+### Projects
+
+- Project create against one workspace (owner or admin only)
+- Project update and delete (owner or admin only)
+- Project members adding (owner, admin, or project manager)
+- Project members remove (owner, admin, or project manager)
 
 ### Boards
 
@@ -43,40 +54,20 @@
 - Boards and columns managed by owner, admin, project manager, and QA
 - Board tests
 
-## Features Left to Complete
+### Tasks
 
-### Phase 1: Role-Based Access Control
+- Task CRUD inside a board (list, create, get, update, delete)
+- Move a task between columns while keeping column cards in step
+- Tasks managed by owner, admin, project manager, and QA
+- Task tests
 
-- Role-based access middleware for workspace routes
-- Restrict workspace member add to owner or admin only
-- Enforce API access based on user role and permission
+### Invitations
 
-### Phase 2: Workspace Member Management
-
-- Workspace member profile update
-- Disable/enable workspace member account (owner or admin only)
-- Delete workspace member (owner or admin only)
-
-### Phase 3: Projects
-
-- Project create against one workspace (owner or admin only)
-- Project members adding (owner or project manager only)
-- Project members remove (owner or project manager only)
-
-### Phase 4: Boards
-
-Completed.
-
-### Phase 5: Tasks
-
-- Task management accessible by owner, admin, project manager, and QA
-
-### Phase 6: Invitations Flow
-
-- Workspace admin or owner send invitations to one or multiple emails
-- Role check (owner or admin) before sending invitations
-- Validate emails and record invitations in Invitations collection
-- Accept invitation route: add acceptance time and create workspace member
+- Owner or admin sends invitations to one or multiple emails
+- Email validation, duplicate skipping, and invitation records
+- Invitation email with an expiring token
+- Accept invitation route that sets acceptance time and creates a workspace member
+- Invitation tests
 
 ## Implementation Workflow
 
@@ -104,16 +95,32 @@ Completed.
 
 Completed: board and board column models, repositories, services, controllers, routes, and tests.
 
+Documentation: `planing/docs/backend/board.md`.
+
 ### Phase 5 - Tasks
 
-- Create Task model, types, validation
-- Create Task controller, service, repository
-- Create Task routes
-- Add tests for task features
+Completed: task model, types, validation, repository, service, controller, routes, and tests.
+
+Documentation: `planing/docs/backend/task.md`.
 
 ### Phase 6 - Invitations Flow
 
-- Create Invitation controller, service, repository (model already exists)
-- Create Invitation routes (send invitations, accept invitation)
-- Add role check middleware for owner/admin
-- Add tests for invitation flow
+Completed: invitation repository, validation, service, controller, routes, email template, and tests.
+
+Documentation: `planing/docs/backend/invitation.md`.
+
+## Feature Documentation
+
+Each feature is documented in `planing/docs/backend`:
+
+- `architecture.md`
+- `auth.md`
+- `email.md`
+- `tenant.md`
+- `workspace.md`
+- `workspace-member-management.md`
+- `rbac.md`
+- `project.md`
+- `board.md`
+- `task.md`
+- `invitation.md`

@@ -28,43 +28,53 @@ const allowedRoles = [
   WorkspaceMemberRoleEnum.ADMIN,
 ];
 
-export const workspaceOwnerOrAdminMiddleware = async (req, res, next) => {
-  // 1. Get workspaceId from params or body
+// Shared helper: validates the workspace and the requester's membership,
+// then attaches the membership to the request.
+const loadWorkspaceMember = async (req: Request) => {
   const workspaceId = req.params.id ?? req.body?.workspaceId;
+  if (!workspaceId) throw new AppError(400, "Workspace id is required");
 
-  // 2. Validate workspaceId exists
-  if (!workspaceId) throw AppError(400, "Workspace id is required");
-
-  // 3. Get userId from auth
   const userId = req.authInfo?.userId;
-  if (!userId) throw AppError(401, "User not authenticated");
+  if (!userId) throw new AppError(401, "User not authenticated");
 
-  // 4. Check workspace exists
   const workspace = await WorkspaceRepo.findWorkspaceByQuery({
     _id: workspaceId,
   });
-  if (!workspace) throw AppError(404, "Workspace not found");
+  if (!workspace) throw new AppError(404, "Workspace not found");
 
-  // 5. Find requester's membership
   const member = await WorkspaceMemberRepo.findWorkspaceMemberByQuery({
     workspaceId,
     userId,
   });
-  if (!member) throw AppError(403, "User is not a member of this workspace");
+  if (!member)
+    throw new AppError(403, "User is not a member of this workspace");
 
-  // 6. Check role permission
+  req.workspaceMember = member;
+  return member;
+};
+
+export const workspaceOwnerOrAdminMiddleware = async (req, res, next) => {
+  const member = await loadWorkspaceMember(req);
+
   if (!allowedRoles.includes(member.role)) {
-    throw AppError(
+    throw new AppError(
       403,
       "Only workspace owner or admin can perform this action",
     );
   }
 
-  // 7. Attach member info for downstream
-  req.workspaceMember = member;
   next();
 };
 ```
+
+### Board Middlewares
+
+Two additional middlewares reuse the same membership check:
+
+| Middleware                        | Allowed Roles                                    | Used By                        |
+| --------------------------------- | ------------------------------------------------ | ------------------------------ |
+| `workspaceMemberOnlyMiddleware`   | Any workspace member                             | Board and column reads         |
+| `workspaceBoardManagerMiddleware` | OWNER, ADMIN, PROJECT_MANAGER, QUALITY_ASSURANCE | Board, column, and task writes |
 
 ### Request Flow with RBAC
 
@@ -84,6 +94,16 @@ Request
 | `/workspaces/add-member`                  | POST   | `workspaceOwnerOrAdminMiddleware` |
 | `/workspaces/update-member/:id/:memberId` | PUT    | `workspaceOwnerOrAdminMiddleware` |
 | `/workspaces/remove-member/:id/:memberId` | DELETE | `workspaceOwnerOrAdminMiddleware` |
+| `/workspaces/:id/invitations`             | POST   | `workspaceOwnerOrAdminMiddleware` |
+| `/workspaces/:id/invitations`             | GET    | `workspaceOwnerOrAdminMiddleware` |
+| `/workspaces/:id/boards`                  | GET    | `workspaceMemberOnlyMiddleware`   |
+| `/workspaces/:id/boards`                  | POST   | `workspaceBoardManagerMiddleware` |
+| `/workspaces/:id/boards/:boardId`         | GET    | `workspaceMemberOnlyMiddleware`   |
+| `/workspaces/:id/boards/:boardId`         | PUT    | `workspaceBoardManagerMiddleware` |
+| `/workspaces/:id/boards/:boardId`         | DELETE | `workspaceBoardManagerMiddleware` |
+| `/workspaces/:id/boards/:boardId/columns` | GET    | `workspaceMemberOnlyMiddleware`   |
+| `/workspaces/:id/boards/:boardId/columns` | POST   | `workspaceBoardManagerMiddleware` |
+| `/workspaces/:id/boards/:boardId/tasks`   | \*     | `workspaceBoardManagerMiddleware` |
 
 ## Permission Matrix
 
@@ -108,7 +128,7 @@ Request
 | **Update member role** | ✓     | ✓     | ✗   | ✗   | ✗   | ✗      |
 | **Remove member**      | ✓     | ✓     | ✗   | ✗   | ✗   | ✗      |
 
-### Future: Project Management (Phase 3)
+### Project Management (Phase 3)
 
 | Action                | OWNER | ADMIN | PM  | QA  | DEV | MEMBER |
 | --------------------- | ----- | ----- | --- | --- | --- | ------ |
@@ -116,20 +136,20 @@ Request
 | Add project member    | ✓     | ✓     | ✓   | ✗   | ✗   | ✗      |
 | Remove project member | ✓     | ✓     | ✓   | ✗   | ✗   | ✗      |
 
-### Future: Board Management (Phase 4)
+### Board Management (Phase 4)
 
-| Action       | OWNER | ADMIN | PM  | QA  | DEV | MEMBER |
-| ------------ | ----- | ----- | --- | --- | --- | ------ |
-| CRUD Boards  | ✓     | ✓     | ✓   | ✓   | ✗   | ✗      |
-| CRUD Columns | ✓     | ✓     | ✓   | ✓   | ✗   | ✗      |
+| Action                  | OWNER | ADMIN | PM  | QA  | DEV | MEMBER |
+| ----------------------- | ----- | ----- | --- | --- | --- | ------ |
+| Read boards and columns | ✓     | ✓     | ✓   | ✓   | ✓   | ✓      |
+| CRUD boards and columns | ✓     | ✓     | ✓   | ✓   | ✗   | ✗      |
 
-### Future: Task Management (Phase 5)
+### Task Management (Phase 5)
 
-| Action     | OWNER | ADMIN | PM  | QA  | DEV | MEMBER   |
-| ---------- | ----- | ----- | --- | --- | --- | -------- |
-| CRUD Tasks | ✓     | ✓     | ✓   | ✓   | ✓   | View own |
+| Action     | OWNER | ADMIN | PM  | QA  | DEV | MEMBER |
+| ---------- | ----- | ----- | --- | --- | --- | ------ |
+| CRUD Tasks | ✓     | ✓     | ✓   | ✓   | ✗   | ✗      |
 
-### Future: Invitations (Phase 6)
+### Invitations (Phase 6)
 
 | Action            | OWNER | ADMIN | PM  | QA  | DEV | MEMBER |
 | ----------------- | ----- | ----- | --- | --- | --- | ------ |
