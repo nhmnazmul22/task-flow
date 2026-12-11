@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Building2,
   FolderKanban,
+  KanbanSquare,
   Pencil,
   Trash2,
   Users,
@@ -175,6 +176,13 @@ const WorkspaceOverview = () => {
             >
               <FolderKanban className="w-4 h-4" />
               Projects
+            </Link>
+            <Link
+              to={`/app/workspaces/${workspace._id}/boards`}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+            >
+              <KanbanSquare className="w-4 h-4" />
+              Boards
             </Link>
             {canManage && (
               <>
