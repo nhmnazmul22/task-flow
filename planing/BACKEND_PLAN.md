@@ -36,6 +36,13 @@
 - Email verification email
 - Password reset email
 
+### Boards
+
+- Board CRUD (create with 5 default columns, list, get, update, delete)
+- Board columns CRUD (list, create, update, reorder, delete)
+- Boards and columns managed by owner, admin, project manager, and QA
+- Board tests
+
 ## Features Left to Complete
 
 ### Phase 1: Role-Based Access Control
@@ -58,9 +65,7 @@
 
 ### Phase 4: Boards
 
-- Board CRUD
-- Board columns CRUD (backlogs, task, inProgress, QA, completed)
-- Board and columns managed by owner, project manager, and QA
+Completed.
 
 ### Phase 5: Tasks
 
@@ -97,13 +102,7 @@
 
 ### Phase 4 - Boards
 
-- Create Board model, types, validation
-- Create Board controller, service, repository
-- Create Board routes (CRUD)
-- Create Board Column model, types, validation
-- Create Board Column controller, service, repository
-- Create Board Column routes (CRUD, default 5 columns)
-- Add tests for board features
+Completed: board and board column models, repositories, services, controllers, routes, and tests.
 
 ### Phase 5 - Tasks
 

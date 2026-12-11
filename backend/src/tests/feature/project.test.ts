@@ -4,11 +4,32 @@ import app from "@/app.js";
 import ResponseStatus from "@/config/status.js";
 import {createUser} from "@/tests/factory/auth.factory.js";
 import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
+import {tenantContext} from "@/lib/asyncStore.js";
+import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
 
 let authCookies: string;
 let userInfo: any;
 let workspace: any;
 let projectId: string;
+
+const updateRequesterRole = async (role: WorkspaceMemberRoleEnum) => {
+    await tenantContext.run(
+        {tenantId: userInfo.tenantId as string, userId: userInfo._id.toString()},
+        async () => {
+            const repo = await import("@/repositories/workspace-member.repo.js");
+            const member = await repo.findWorkspaceMemberByQuery({
+                workspaceId: workspace._id.toString(),
+                userId: userInfo._id.toString(),
+            });
+
+            if (!member) {
+                throw new Error("Requester membership not found");
+            }
+
+            await repo.updateWorkspaceMember(member._id.toString(), {role});
+        },
+    );
+};
 
 beforeAll(async () => {
     const authResult = await getAuth();
@@ -42,12 +63,7 @@ describe("Project create features testing", () => {
     });
 
     it("admin can create a project against a workspace", async () => {
-        await (await import("@/repositories/workspace-member.repo.js")).createWorkspaceMember({
-            tenant: userInfo.tenantId as string,
-            workspaceId: workspace._id.toString(),
-            userId: userInfo._id.toString(),
-            role: "admin",
-        });
+        await updateRequesterRole(WorkspaceMemberRoleEnum.ADMIN);
 
         const response = await request(app)
             .post(`/workspaces/${workspace._id}/projects/create`)
@@ -93,17 +109,7 @@ describe("Project member management testing", () => {
     });
 
     it("project manager can add a project member", async () => {
-        await tenantContext.run(
-            {tenantId: userInfo.tenantId as string, userId: userInfo._id.toString()},
-            async () => {
-                await (await import("@/repositories/workspace-member.repo.js")).createWorkspaceMember({
-                    tenant: userInfo.tenantId as string,
-                    workspaceId: workspace._id.toString(),
-                    userId: userInfo._id.toString(),
-                    role: "project_manager",
-                });
-            }
-        );
+        await updateRequesterRole(WorkspaceMemberRoleEnum.PROJECT_MANAGER);
 
         const projectManager = await createUser();
 

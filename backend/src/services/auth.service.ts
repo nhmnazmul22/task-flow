@@ -17,6 +17,7 @@ import {saveCookie} from "@/utils/cookies.js";
 import {sendMail} from "@/lib/mail.js";
 import emailVerification from "@/templates/emails/verification.js";
 import {type IToken, TokenEnum} from "@/types/auth.js";
+import {UserRoleEnum} from "@/types/users.js";
 import passwordReset from "@/templates/emails/resetPassword.js";
 import {generateHashToken} from "@/utils/token.js";
 import * as TokenRepo from "@/repositories/token.repo.js";
@@ -50,7 +51,7 @@ export const register = async (payload: registerDataType) => {
         const data: UserType = {
             fullName: payload.fullName,
             email: payload.email,
-            role: "user",
+            role: UserRoleEnum.USER,
             isVerified: false,
             password: hashedPassword,
             avatarUrl,

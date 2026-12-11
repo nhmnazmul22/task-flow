@@ -1,11 +1,19 @@
 import type {HydratedDocument, Schema} from "mongoose";
 
+export const BOARD_COLUMN_STATUSES = [
+    "backlog",
+    "task",
+    "inProgress",
+    "QA",
+    "completed",
+] as const;
+
+export type BoardColumnStatus = (typeof BOARD_COLUMN_STATUSES)[number];
+
 export interface BoardType {
-    _id: string;
     tenant: string | typeof Schema.Types.ObjectId;
     workspaceId: string | typeof Schema.Types.ObjectId;
     name: string;
-    columns: BoardColumnType[];
     isActive?: boolean;
     createdAt?: Date;
     updatedAt?: Date;
@@ -14,14 +22,14 @@ export interface BoardType {
 export type BoardDocument = HydratedDocument<BoardType>;
 
 export interface BoardColumnType {
-    id: string;
+    tenant: string | typeof Schema.Types.ObjectId;
+    boardId: string | typeof Schema.Types.ObjectId;
     title: string;
-    status: "backlog" | "task" | "inProgress" | "QA" | "completed";
-    cards: string[]; // card IDs
+    status: BoardColumnStatus;
+    cards: string[];
     position: number;
+    createdAt?: Date;
+    updatedAt?: Date;
 }
 
-export interface BoardColumnFormType {
-    title: string;
-    status: "backlog" | "task" | "inProgress" | "QA" | "completed";
-}
+export type BoardColumnDocument = HydratedDocument<BoardColumnType>;

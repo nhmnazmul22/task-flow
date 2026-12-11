@@ -1,69 +1,47 @@
 import {Router} from "express";
 import * as BoardController from "@/controllers/board.controller.js";
-import * as BoardColumnController from "@/controllers/board-column.controller.js";
 import {validationMiddleware} from "@/middlewares/validation.middleware.js";
-import {createBoardColumnSchema, updateBoardColumnSchema} from "@/validations/board.validation.js";
-import {workspaceOwnerOrAdminMiddleware} from "@/middlewares/rbac.middleware.js";
-import * as BoardColumnService from "@/services/board-column.service.js";
-import * as BoardService from "@/services/board.service.js";
+import {createBoardSchema, updateBoardSchema} from "@/validations/board.validation.js";
+import {
+    workspaceBoardManagerMiddleware,
+    workspaceMemberOnlyMiddleware,
+} from "@/middlewares/rbac.middleware.js";
+import boardColumnRouter from "@/routes/board-column.route.js";
 
 const boardRouter = Router();
 
-// Board CRUD
 boardRouter.post(
-    "/",
-    workspaceOwnerOrAdminMiddleware,
+    "/:id/boards",
+    workspaceBoardManagerMiddleware,
+    validationMiddleware(createBoardSchema),
     BoardController.createBoard,
 );
 
+boardRouter.get(
+    "/:id/boards",
+    workspaceMemberOnlyMiddleware,
+    BoardController.getWorkspaceBoards,
+);
+
+boardRouter.get(
+    "/:id/boards/:boardId",
+    workspaceMemberOnlyMiddleware,
+    BoardController.getBoard,
+);
+
 boardRouter.put(
-    "/:boardId",
-    workspaceOwnerOrAdminMiddleware,
+    "/:id/boards/:boardId",
+    workspaceBoardManagerMiddleware,
+    validationMiddleware(updateBoardSchema),
     BoardController.updateBoard,
 );
 
 boardRouter.delete(
-    "/:boardId",
-    workspaceOwnerOrAdminMiddleware,
+    "/:id/boards/:boardId",
+    workspaceBoardManagerMiddleware,
     BoardController.deleteBoard,
 );
 
-/**
- * Board Columns
- * - POST /workspaces/:id/boards/:boardId/columns - create default columns
- * - PUT /workspaces/:id/boards/:boardId/columns - update columns order
- * - DELETE /workspaces/:id/boards/:boardId/columns/:columnId - delete column
- */
-boardRouter.post(
-    "/:boardId/columns",
-    workspaceOwnerOrAdminMiddleware,
-    BoardController.createColumns,
-);
-
-boardRouter.put(
-    "/:boardId/columns/reorder",
-    workspaceOwnerOrAdminMiddleware,
-    BoardColumnController.reorderColumns,
-);
-
-boardRouter.delete(
-    "/:boardId/columns/:columnId",
-    workspaceOwnerOrAdminMiddleware,
-    BoardColumnController.deleteColumn,
-);
-
-boardRouter.post(
-    "/:boardId/columns",
-    workspaceOwnerOrAdminMiddleware,
-    validationMiddleware(createBoardColumnSchema),
-    BoardColumnController.createColumns,
-);
-
-boardRouter.put(
-    "/:boardId/columns",
-    workspaceOwnerOrAdminMiddleware,
-    validationMiddleware(updateBoardColumnSchema),
-    BoardColumnController.updateColumn,
-);
+boardRouter.use("/:id/boards/:boardId/columns", boardColumnRouter);
 
 export default boardRouter;

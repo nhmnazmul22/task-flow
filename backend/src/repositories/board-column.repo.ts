@@ -1,39 +1,71 @@
-import BoardColumnModel from "@/models/board-column.model.js";
-import type {BoardColumnType} from "@/types/board.js";
+import {BoardColumnModel} from "@/models/board-column.model.js";
+import {getTenantId} from "@/lib/asyncStore.js";
+import type {BoardColumnDocument, BoardColumnType} from "@/types/board.js";
 import type {ClientSession} from "mongoose";
 
-export const bulkCreateColumns = async (
-    boardId: string,
+export const createColumns = async (
     columns: BoardColumnType[],
     session?: ClientSession,
-): Promise<BoardColumnType[]> => {
+): Promise<BoardColumnDocument[]> => {
     if (session) {
-        const [newColumns] = await BoardColumnModel.create(columns, {session});
-        return [newColumns] as BoardColumnType[];
+        return await BoardColumnModel.create(columns, {session});
     }
 
-    const newColumns = await BoardModel.bulkCreateColumns(boardId, columns);
-    return newColumns;
+    return await BoardColumnModel.create(columns);
 };
 
-export const findColumnsByBoard = async (boardId: string): Promise<BoardColumnType[]> => {
+export const findColumnsByBoard = async (
+    boardId: string,
+): Promise<BoardColumnDocument[]> => {
     return await BoardColumnModel.find({boardId}).sort({position: 1}).exec();
 };
 
-export const findColumnById = async (columnId: string): Promise<BoardColumnType | null> => {
+export const findColumnByQuery = async (
+    query: Record<string, string>,
+): Promise<BoardColumnDocument | null> => {
+    return await BoardColumnModel.findOne(query).exec();
+};
+
+export const findColumnById = async (
+    columnId: string,
+): Promise<BoardColumnDocument | null> => {
     return await BoardColumnModel.findById(columnId).exec();
 };
 
 export const updateColumn = async (
     columnId: string,
     data: Partial<BoardColumnType>,
-): Promise<BoardColumnType | null> => {
+): Promise<BoardColumnDocument | null> => {
     return await BoardColumnModel.findByIdAndUpdate(columnId, data, {
         returnDocument: "after",
         new: true,
     }).exec();
 };
 
-export const deleteColumn = async (columnId: string): Promise<BoardColumnType | null> => {
+export const deleteColumn = async (
+    columnId: string,
+): Promise<BoardColumnDocument | null> => {
     return await BoardColumnModel.findByIdAndDelete(columnId).exec();
+};
+
+export const deleteColumnsByBoard = async (boardId: string): Promise<void> => {
+    await BoardColumnModel.deleteMany({boardId, tenant: getTenantId()});
+};
+
+export const reorderColumns = async (
+    boardId: string,
+    columnIds: string[],
+): Promise<BoardColumnDocument[]> => {
+    const tenant = getTenantId();
+
+    await BoardColumnModel.bulkWrite(
+        columnIds.map((columnId, position) => ({
+            updateOne: {
+                filter: {_id: columnId, boardId, tenant},
+                update: {$set: {position}},
+            },
+        })),
+    );
+
+    return await findColumnsByBoard(boardId);
 };

@@ -19,32 +19,6 @@ const BoardSchema = new Schema<BoardType>(
             required: true,
             trim: true,
         },
-        columns: {
-            type: [{
-                id: {
-                    type: String,
-                    required: true,
-                },
-                title: {
-                    type: String,
-                    required: true,
-                },
-                status: {
-                    type: String,
-                    enum: ["backlog", "task", "inProgress", "QA", "completed"],
-                    required: true,
-                },
-                cards: {
-                    type: [String],
-                    default: [],
-                },
-                position: {
-                    type: Number,
-                    default: 0,
-                },
-            }],
-            default: [],
-        },
         isActive: {
             type: Boolean,
             default: true,
@@ -58,7 +32,7 @@ const BoardSchema = new Schema<BoardType>(
 
 BoardSchema.index({tenant: 1, workspaceId: 1, name: 1}, {unique: true});
 
-BoardSchema.plugin(tenantQueryPlugin)
+BoardSchema.plugin(tenantQueryPlugin);
 
 const BoardModel: Model<BoardType> =
     mongoose.models.Board ??

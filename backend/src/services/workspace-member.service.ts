@@ -105,6 +105,7 @@ export const addWorkspaceMember = async (req: Request) => {
         workspaceId,
         userId: payload.userId,
         role: payload.role ?? WorkspaceMemberRoleEnum.MEMBER,
+        isActive: true,
     });
 
     if (!member) {
@@ -154,7 +155,7 @@ export const updateMemberProfile = async (req: Request) => {
         targetMemberId,
     );
 
-    checkProfileUpdatePermission(req, member.userId);
+    checkProfileUpdatePermission(req, member.userId.toString());
 
     const updatedMember = await WorkspaceMemberRepo.updateMemberProfile(
         member._id.toString(),

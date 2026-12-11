@@ -1,39 +1,45 @@
 import {Router} from "express";
 import * as BoardColumnController from "@/controllers/board-column.controller.js";
-import * as BoardController from "@/controllers/board.controller.js";
 import {validationMiddleware} from "@/middlewares/validation.middleware.js";
-import {createBoardColumnSchema, updateBoardColumnSchema} from "@/validations/board.validation.js";
-import {workspaceOwnerOrAdminMiddleware} from "@/middlewares/rbac.middleware.js";
-import * as BoardColumnService from "@/services/board-column.service.js";
-import * as BoardService from "@/services/board.service.js";
+import {
+    createBoardColumnSchema,
+    reorderBoardColumnsSchema,
+    updateBoardColumnSchema,
+} from "@/validations/board.validation.js";
+import {
+    workspaceBoardManagerMiddleware,
+    workspaceMemberOnlyMiddleware,
+} from "@/middlewares/rbac.middleware.js";
 
-const boardColumnRouter = Router();
+const boardColumnRouter = Router({mergeParams: true});
 
-// Board Columns CRUD
+boardColumnRouter.get("/", workspaceMemberOnlyMiddleware, BoardColumnController.getBoardColumns);
+
 boardColumnRouter.post(
     "/",
-    workspaceOwnerOrAdminMiddleware,
+    workspaceBoardManagerMiddleware,
     validationMiddleware(createBoardColumnSchema),
-    BoardColumnService.createColumns,
-);
-
-boardColumnRouter.put(
-    "/:columnId",
-    workspaceOwnerOrAdminMiddleware,
-    validationMiddleware(updateBoardColumnSchema),
-    BoardColumnService.updateColumn,
-);
-
-boardColumnRouter.delete(
-    "/:columnId",
-    workspaceOwnerOrAdminMiddleware,
-    BoardColumnService.deleteColumn,
+    BoardColumnController.createColumn,
 );
 
 boardColumnRouter.put(
     "/reorder",
-    workspaceOwnerOrAdminMiddleware,
-    BoardColumnService.reorderColumns,
+    workspaceBoardManagerMiddleware,
+    validationMiddleware(reorderBoardColumnsSchema),
+    BoardColumnController.reorderColumns,
+);
+
+boardColumnRouter.put(
+    "/:columnId",
+    workspaceBoardManagerMiddleware,
+    validationMiddleware(updateBoardColumnSchema),
+    BoardColumnController.updateColumn,
+);
+
+boardColumnRouter.delete(
+    "/:columnId",
+    workspaceBoardManagerMiddleware,
+    BoardColumnController.deleteColumn,
 );
 
 export default boardColumnRouter;

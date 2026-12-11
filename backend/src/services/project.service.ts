@@ -38,15 +38,15 @@ const findProjectOrThrow = async (projectId?: string) => {
 
 const findMemberInProjectOrThrow = async (
     projectId: string,
-    memberId?: string,
+    userId?: string,
 ) => {
-    if (!memberId) {
+    if (!userId) {
         throw new AppError(ResponseStatus.NOT_FOUND, "Project member id not found.");
     }
 
     const member = await WorkspaceMemberRepo.findWorkspaceMemberByQuery({
         workspaceId: projectId,
-        _id: memberId,
+        userId,
     });
 
     if (!member) {
@@ -112,14 +112,12 @@ export const createProject = async (req: Request) => {
 
 export const addProjectMember = async (req: Request) => {
     const payload = req.body;
-    const workspaceId = req.params.workspaceId as string;
+    const workspaceId = req.params.id as string;
 
-    const workspace = await findWorkspaceOrThrow(workspaceId);
-    const projectId = payload.projectId ?? workspace._id.toString();
+    await findWorkspaceOrThrow(workspaceId);
 
+    const projectId = req.params.projectId as string;
     const project = await findProjectOrThrow(projectId);
-
-    const member = await findMemberInProjectOrThrow(projectId, payload.userId);
 
     checkProjectManagerOrOwnerPermission(req);
 
@@ -158,18 +156,18 @@ export const removeProjectMember = async (req: Request) => {
     const projectId = req.params.projectId as string;
     const memberId = req.params.memberId as string;
 
-    const workspace = await findWorkspaceOrThrow(workspaceId);
-    const project = await findProjectOrThrow(projectId);
-
-    const member = await findMemberInProjectOrThrow(projectId, memberId);
+    await findWorkspaceOrThrow(workspaceId);
+    await findProjectOrThrow(projectId);
 
     checkProjectManagerOrOwnerPermission(req);
 
-    // Prevent owner from removing themselves
+    // Prevent a user from removing themselves
     const requester = req.workspaceMember!;
-    if (member.userId.toString() === requester.userId.toString()) {
-        throw new AppError(ResponseStatus.FORBIDDEN, "Owner cannot remove themselves");
+    if (memberId === requester.userId) {
+        throw new AppError(ResponseStatus.FORBIDDEN, "You cannot remove yourself");
     }
+
+    const member = await findMemberInProjectOrThrow(projectId, memberId);
 
     // Prevent removing another owner
     if (member.role === "owner") {

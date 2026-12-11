@@ -6,7 +6,13 @@ import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
 import {tenantContext} from "@/lib/asyncStore.js";
 
 describe("WorkspaceMember model (collection) testing", () => {
-    const buildBaseMemberData = async (): Promise<WorkspaceMemberType> => {
+    type MemberFixture = Omit<WorkspaceMemberType, "tenant" | "workspaceId" | "userId"> & {
+        tenant: string;
+        workspaceId: string;
+        userId: string;
+    };
+
+    const buildBaseMemberData = async (): Promise<MemberFixture> => {
         const user = await createUser();
         const workspace = await createNewWorkspace();
 
@@ -15,6 +21,7 @@ describe("WorkspaceMember model (collection) testing", () => {
             workspaceId: workspace._id.toString(),
             userId: user._id.toString(),
             role: WorkspaceMemberRoleEnum.MEMBER,
+            isActive: true,
         };
     };
 

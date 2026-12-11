@@ -1,58 +1,45 @@
 import BoardModel from "@/models/board.model.js";
-import type {BoardType, BoardColumnType} from "@/types/board.js";
+import type {BoardDocument, BoardType} from "@/types/board.js";
 import type {ClientSession} from "mongoose";
 
 export const createBoard = async (
     data: BoardType,
     session?: ClientSession,
-): Promise<BoardType | null> => {
-    let board: BoardType | null = null;
-
+): Promise<BoardDocument | null> => {
     if (session) {
-        const [newBoard] = await BoardModel.create([data], {session});
-        board = newBoard as BoardType;
-    } else {
-        board = await BoardModel.create(data);
+        const [board] = await BoardModel.create([data], {session});
+        return board as BoardDocument;
     }
 
-    return board;
+    return await BoardModel.create(data);
 };
 
 export const findBoardByQuery = async (
     query: Record<string, string>,
-): Promise<BoardType | null> => {
+): Promise<BoardDocument | null> => {
     return await BoardModel.findOne(query).exec();
 };
 
-export const findBoardByWorkspace = async (workspaceId: string): Promise<BoardType[] | []> => {
-    return await BoardModel.find({workspaceId}).exec();
+export const findBoardsByWorkspace = async (
+    workspaceId: string,
+): Promise<BoardDocument[]> => {
+    return await BoardModel.find({workspaceId}).sort({createdAt: 1}).exec();
 };
 
-export const findBoardById = async (id: string): Promise<BoardType | null> => {
+export const findBoardById = async (id: string): Promise<BoardDocument | null> => {
     return await BoardModel.findById(id).exec();
 };
 
 export const updateBoard = async (
     boardId: string,
     data: Partial<BoardType>,
-): Promise<BoardType | null> => {
+): Promise<BoardDocument | null> => {
     return await BoardModel.findByIdAndUpdate(boardId, data, {
         returnDocument: "after",
         new: true,
     }).exec();
 };
 
-export const deleteBoard = async (boardId: string): Promise<BoardType | null> => {
+export const deleteBoard = async (boardId: string): Promise<BoardDocument | null> => {
     return await BoardModel.findByIdAndDelete(boardId).exec();
-};
-
-export const columnsOrder = async (
-    boardId: string,
-    columnIds: string[],
-): Promise<BoardType | null> => {
-    return await BoardModel.findByIdAndUpdate(
-        boardId,
-        {columns: columnIds},
-        {new: true},
-    ).exec();
 };

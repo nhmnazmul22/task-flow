@@ -1,127 +1,131 @@
 import * as BoardRepo from "@/repositories/board.repo.js";
 import * as BoardColumnRepo from "@/repositories/board-column.repo.js";
 import * as WorkspaceRepo from "@/repositories/workspace.repo.js";
-import * as WorkspaceMemberRepo from "@/repositories/workspace-member.repo.js";
 import {AppError} from "@/errors/appError.js";
 import ResponseStatus from "@/config/status.js";
+import {getTenantId} from "@/lib/asyncStore.js";
+import {BOARD_COLUMN_STATUSES} from "@/types/board.js";
+import type {BoardDocument} from "@/types/board.js";
 import type {Request} from "express";
-import type {createBoardPayloadType, updateBoardPayloadType} from "@/validations/board.validation.js";
-import type {BoardType, BoardColumnType} from "@/types/board.js";
 
-const findBoardOrThrow = async (boardId?: string): Promise<BoardType> => {
-    if (!boardId) {
-        throw new AppError(ResponseStatus.NOT_FOUND, "Board id not found.");
-    }
-
-    const board = await BoardRepo.findBoardById(boardId);
-
-    if (!board) {
-        throw new AppError(ResponseStatus.NOT_FOUND, "Board not found.");
-    }
-
-    return board;
-};
-
-const findBoardByWorkspaceOrThrow = async (workspaceId?: string): Promise<BoardType> => {
+const findWorkspaceOrThrow = async (workspaceId?: string) => {
     if (!workspaceId) {
-        throw new AppError(ResponseStatus.BAD_REQUEST, "Workspace id is required.");
+        throw new AppError(ResponseStatus.BAD_REQUEST, "Workspace id is required");
     }
-
-    const board = (await BoardRepo.findBoardByWorkspace(workspaceId))[0];
-
-    if (!board) {
-        throw new AppError(ResponseStatus.NOT_FOUND, "Board not found in this workspace.");
-    }
-
-    return board;
-};
-
-const checkBoardPermission = (req: any) => {
-    const requester = req.workspaceMember;
-
-    if (!requester) {
-        throw new AppError(ResponseStatus.FORBIDDEN, "Workspace member info not found.");
-    }
-
-    const allowedRoles = ["owner", "admin"];
-
-    if (!allowedRoles.includes(requester.role)) {
-        throw new AppError(ResponseStatus.FORBIDDEN, "Only workspace owner or admin can perform this action.");
-    }
-};
-
-export const createBoard = async (req: any) => {
-    const payload = req.body;
-    const workspaceId = req.params.workspaceId;
 
     const workspace = await WorkspaceRepo.findWorkspaceByQuery({_id: workspaceId});
 
     if (!workspace) {
-        throw new AppError(ResponseStatus.NOT_FOUND, "Workspace not found.");
+        throw new AppError(ResponseStatus.NOT_FOUND, "Workspace not found");
     }
 
-    checkBoardPermission(req);
+    return workspace;
+};
 
-    const board = await BoardRepo.createBoard({
-        tenant: req.authInfo?.tenantId as string,
-        workspaceId,
-        name: payload.name,
-    } as BoardType);
-
-    if (!board) {
-        throw new AppError(ResponseStatus.INTERNAL_SERVER_ERROR, "Board create failed.");
+const findBoardInWorkspaceOrThrow = async (
+    workspaceId: string,
+    boardId?: string,
+): Promise<BoardDocument> => {
+    if (!boardId) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Board not found");
     }
 
-    // Create default columns
-    const defaultColumns: BoardColumnType[] = [
-        { id: `${board._id}-backlog`, title: "backlog", status: "backlog", cards: [], position: 0 },
-        { id: `${board._id}-task`, title: "task", status: "task", cards: [], position: 1 },
-        { id: `${board._id}-inProgress`, title: "inProgress", status: "inProgress", cards: [], position: 2 },
-        { id: `${board._id}-QA`, title: "QA", status: "QA", cards: [], position: 3 },
-        { id: `${board._id}-completed`, title: "completed", status: "completed", cards: [], position: 4 },
-    ];
+    const board = await BoardRepo.findBoardById(boardId);
 
-    await BoardColumnRepo.bulkCreateColumns(board._id, defaultColumns);
+    if (!board || board.workspaceId.toString() !== workspaceId) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Board not found");
+    }
 
     return board;
 };
 
-export const updateBoard = async (req: any) => {
-    const boardId = req.params.boardId;
+export const createBoard = async (req: Request) => {
+    const workspaceId = req.params.id as string;
+    const {name} = req.body;
 
-    const board = await findBoardOrThrow(boardId);
+    await findWorkspaceOrThrow(workspaceId);
 
-    checkBoardPermission(req);
+    const existingBoard = await BoardRepo.findBoardByQuery({workspaceId, name});
 
-    const updatedBoard = await BoardRepo.updateBoard(boardId, {
-        name: req.body.name,
-        isActive: req.body.isActive,
-    } as Partial<BoardType>);
+    if (existingBoard) {
+        throw new AppError(
+            ResponseStatus.CONFLICT,
+            "A board with this name already exists in the workspace",
+        );
+    }
+
+    const board = await BoardRepo.createBoard({
+        tenant: getTenantId(),
+        workspaceId,
+        name,
+    });
+
+    if (!board) {
+        throw new AppError(
+            ResponseStatus.INTERNAL_SERVER_ERROR,
+            "Board create failed",
+        );
+    }
+
+    const columns = await BoardColumnRepo.createColumns(
+        BOARD_COLUMN_STATUSES.map((status, position) => ({
+            tenant: getTenantId(),
+            boardId: board._id.toString(),
+            title: status,
+            status,
+            cards: [],
+            position,
+        })),
+    );
+
+    return {...board.toObject(), columns};
+};
+
+export const getWorkspaceBoards = async (req: Request) => {
+    const workspaceId = req.params.id as string;
+
+    await findWorkspaceOrThrow(workspaceId);
+
+    return await BoardRepo.findBoardsByWorkspace(workspaceId);
+};
+
+export const getBoard = async (req: Request) => {
+    const workspaceId = req.params.id as string;
+    const board = await findBoardInWorkspaceOrThrow(workspaceId, req.params.boardId as string);
+
+    const columns = await BoardColumnRepo.findColumnsByBoard(board._id.toString());
+
+    return {...board.toObject(), columns};
+};
+
+export const updateBoard = async (req: Request) => {
+    const workspaceId = req.params.id as string;
+    const board = await findBoardInWorkspaceOrThrow(workspaceId, req.params.boardId as string);
+
+    const updatedBoard = await BoardRepo.updateBoard(board._id.toString(), req.body);
+
+    if (!updatedBoard) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Board not found");
+    }
 
     return updatedBoard;
 };
 
-export const deleteBoard = async (req: any) => {
-    const boardId = req.params.boardId;
+export const deleteBoard = async (req: Request) => {
+    const workspaceId = req.params.id as string;
+    const board = await findBoardInWorkspaceOrThrow(workspaceId, req.params.boardId as string);
 
-    const board = await findBoardOrThrow(boardId);
-
-    checkBoardPermission(req);
-
-    // Check if board has columns with cards
-    const columns = await BoardColumnRepo.findColumnsByBoard(boardId);
+    const columns = await BoardColumnRepo.findColumnsByBoard(board._id.toString());
 
     if (columns.some((column) => column.cards.length > 0)) {
         throw new AppError(
             ResponseStatus.CONFLICT,
-            "Cannot delete board with columns that have cards.",
+            "Cannot delete a board that has cards in its columns",
         );
     }
 
-    return await BoardRepo.deleteBoard(boardId);
-};
+    await BoardColumnRepo.deleteColumnsByBoard(board._id.toString());
+    await BoardRepo.deleteBoard(board._id.toString());
 
-export const reorderColumns = async (columnIds: string[]) => {
-    const repo = await import("/mnt/d/Web-developement/Full-stack/task-flow/backend/src/repositories/board.repo.js");
-    return (repo as any).reorderColumns(columnIds);
+    return null;
 };

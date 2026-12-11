@@ -41,6 +41,7 @@ export const createWorkspace = async (req: Request) => {
             userId: workspace.owner,
             workspaceId: workspace._id.toString(),
             role: WorkspaceMemberRoleEnum.OWNER,
+            isActive: true,
         },
         session,
     );

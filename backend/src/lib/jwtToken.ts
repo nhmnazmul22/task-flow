@@ -2,7 +2,7 @@ import appConfig from "@/config/app.js";
 import jwt from "jsonwebtoken";
 
 
-export const generateToken = <T extends object>(payload: T, expiresIn: string = '7d') => {
+export const generateToken = <T extends object>(payload: T, expiresIn: jwt.SignOptions["expiresIn"] = '7d') => {
   return jwt.sign(payload, appConfig.JWT.SECRET_KEY, {
     expiresIn,
   });
