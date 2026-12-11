@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, Building2, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Building2, Pencil, Trash2, Users } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -154,22 +154,31 @@ const WorkspaceOverview = () => {
             </div>
           </div>
 
-          {canManage && (
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" onClick={openEdit}>
-                <span className="flex items-center gap-2">
-                  <Pencil className="w-4 h-4" />
-                  Edit
-                </span>
-              </Button>
-              <Button variant="danger" onClick={() => setDeleteOpen(true)}>
-                <span className="flex items-center gap-2">
-                  <Trash2 className="w-4 h-4" />
-                  Delete
-                </span>
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/app/workspaces/${workspace._id}/members`}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+            >
+              <Users className="w-4 h-4" />
+              Members
+            </Link>
+            {canManage && (
+              <>
+                <Button variant="secondary" onClick={openEdit}>
+                  <span className="flex items-center gap-2">
+                    <Pencil className="w-4 h-4" />
+                    Edit
+                  </span>
+                </Button>
+                <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+                  <span className="flex items-center gap-2">
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </span>
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
