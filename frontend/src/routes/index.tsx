@@ -14,6 +14,7 @@ import Dashboard from "@/pages/App/Dashboard";
 import Workspaces from "@/pages/App/Workspaces";
 import WorkspaceOverview from "@/pages/App/WorkspaceOverview";
 import Members from "@/pages/App/Members";
+import Projects from "@/pages/App/Projects";
 import Settings from "@/pages/App/Settings";
 import NotFound from "@/pages/NotFound";
 
@@ -78,6 +79,10 @@ const router = createBrowserRouter([
           {
             path: "/app/workspaces/:workspaceId/members",
             Component: Members,
+          },
+          {
+            path: "/app/workspaces/:workspaceId/projects",
+            Component: Projects,
           },
           {
             path: "/app/settings",

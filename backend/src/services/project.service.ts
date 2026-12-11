@@ -82,6 +82,12 @@ const checkProjectManagerOrOwnerPermission = (req: Request) => {
     }
 };
 
+export const getAllProjects = async (req: Request) => {
+    const workspace = await findWorkspaceOrThrow(req.params.id as string);
+
+    return await ProjectRepo.findProjectsByWorkspace(workspace._id.toString());
+};
+
 export const createProject = async (req: Request) => {
     const payload = req.body;
     const workspaceId = req.params.id as string;
@@ -105,6 +111,19 @@ export const createProject = async (req: Request) => {
     }
 
     return project;
+};
+
+export const getProjectMembers = async (req: Request) => {
+    const workspace = await findWorkspaceOrThrow(req.params.id as string);
+    const project = await findProjectOrThrow(req.params.projectId as string);
+
+    if (project.workspaceId.toString() !== workspace._id.toString()) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Project not found");
+    }
+
+    return await WorkspaceMemberRepo.findAllWorkspaceMembersByQuery({
+        workspaceId: project._id.toString(),
+    });
 };
 
 export const addProjectMember = async (req: Request) => {

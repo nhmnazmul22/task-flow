@@ -1,11 +1,17 @@
 import {Router} from "express";
 import * as ProjectController from "@/controllers/project.controller.js";
 import {validationMiddleware} from "@/middlewares/validation.middleware.js";
-import {createProjectSchema} from "@/validations/project.validation.js";
+import {createProjectSchema, updateProjectSchema} from "@/validations/project.validation.js";
 import {projectManagerOrOwnerAdminMiddleware} from "@/middlewares/rbac.middleware.js";
 import {workspaceOwnerOrAdminMiddleware} from "@/middlewares/rbac.middleware.js";
 
 const projectRouter = Router();
+
+// Project routes: /workspaces/:id/projects
+projectRouter.get(
+    "/:id/projects",
+    ProjectController.getAllProjects,
+);
 
 // Project Create Route: POST /workspaces/:id/projects/create
 projectRouter.post(
@@ -16,10 +22,37 @@ projectRouter.post(
 );
 
 /**
+ * Project Update
+ * - PUT /workspaces/:id/projects/:projectId - update project (owner/admin only)
+ */
+projectRouter.put(
+    "/:id/projects/:projectId",
+    workspaceOwnerOrAdminMiddleware,
+    validationMiddleware(updateProjectSchema),
+    ProjectController.updateProject,
+);
+
+/**
+ * Project Delete
+ * - DELETE /workspaces/:id/projects/:projectId - delete project (owner/admin only)
+ */
+projectRouter.delete(
+    "/:id/projects/:projectId",
+    workspaceOwnerOrAdminMiddleware,
+    ProjectController.deleteProject,
+);
+
+/**
  * Project Members
+ * - GET /workspaces/:id/projects/:projectId/members - list members
  * - POST /workspaces/:id/projects/:projectId/members - add member
  * - DELETE /workspaces/:id/projects/:projectId/members/:memberId - remove member
  */
+projectRouter.get(
+    "/:id/projects/:projectId/members",
+    ProjectController.getProjectMembers,
+);
+
 projectRouter.post(
     "/:id/projects/:projectId/members",
     projectManagerOrOwnerAdminMiddleware,
@@ -33,23 +66,3 @@ projectRouter.delete(
 );
 
 export default projectRouter;
-
-/**
- * Project Update
- * - PUT /workspaces/:id/projects/:projectId - update project (owner/admin only)
- */
-projectRouter.put(
-    "/:projectId",
-    workspaceOwnerOrAdminMiddleware,
-    ProjectController.updateProject,
-);
-
-/**
- * Project Delete
- * - DELETE /workspaces/:id/projects/:projectId - delete project (owner/admin only)
- */
-projectRouter.delete(
-    "/:projectId",
-    workspaceOwnerOrAdminMiddleware,
-    ProjectController.deleteProject,
-);

@@ -2,12 +2,32 @@ import type {Request, Response} from "express";
 import * as ProjectService from "@/services/project.service.js";
 import ResponseStatus from "@/config/status.js";
 
+export const getAllProjects = async (req: Request, res: Response) => {
+    const result = await ProjectService.getAllProjects(req);
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Projects retrieved successfully",
+        data: result,
+    });
+};
+
 export const createProject = async (req: Request, res: Response) => {
     const result = await ProjectService.createProject(req);
 
     return res.status(ResponseStatus.CREATED).json({
         success: true,
         message: "Project created successfully",
+        data: result,
+    });
+};
+
+export const getProjectMembers = async (req: Request, res: Response) => {
+    const result = await ProjectService.getProjectMembers(req);
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Project members retrieved successfully",
         data: result,
     });
 };

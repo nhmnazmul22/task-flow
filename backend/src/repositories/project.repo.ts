@@ -7,6 +7,14 @@ export const findAllProjects = async (): Promise<ProjectDocument[] | []> => {
     return await ProjectModel.find();
 };
 
+export const findProjectsByWorkspace = async (
+    workspaceId: string,
+): Promise<ProjectDocument[]> => {
+    return await ProjectModel.find({workspaceId})
+        .sort({createdAt: -1})
+        .exec();
+};
+
 export const createProject = async (
     data: ProjectType,
     session?: ClientSession,

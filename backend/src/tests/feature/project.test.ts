@@ -1,6 +1,7 @@
 import {getAuth} from "@/tests/helpers/auth.js";
 import request from "supertest";
 import app from "@/app.js";
+import mongoose from "mongoose";
 import ResponseStatus from "@/config/status.js";
 import {createUser} from "@/tests/factory/auth.factory.js";
 import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
@@ -164,5 +165,105 @@ describe("Project member management testing", () => {
             .send();
 
         expectResponse(response, ResponseStatus.FORBIDDEN);
+    });
+});
+
+describe("Project listing and management testing", () => {
+    const createProject = async (name: string) => {
+        const response = await request(app)
+            .post(`/workspaces/${workspace._id}/projects/create`)
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({name, slug: `${name.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`});
+
+        return response.body.data._id as string;
+    };
+
+    it("lists the projects of a workspace", async () => {
+        await updateRequesterRole(WorkspaceMemberRoleEnum.OWNER);
+
+        const response = await request(app)
+            .get(`/workspaces/${workspace._id}/projects`)
+            .set("Cookie", [authCookies]);
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+        expect(response.body.data.some((project: {_id: string}) => project._id === projectId)).toBe(true);
+    });
+
+    it("returns not found when the workspace does not exist", async () => {
+        const response = await request(app)
+            .get(`/workspaces/${new mongoose.Types.ObjectId().toString()}/projects`)
+            .set("Cookie", [authCookies]);
+
+        expectResponse(response, ResponseStatus.NOT_FOUND);
+    });
+
+    it("owner can update a project", async () => {
+        const newProjectId = await createProject("Updatable Project");
+
+        const response = await request(app)
+            .put(`/workspaces/${workspace._id}/projects/${newProjectId}`)
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({name: "Renamed Project"});
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+        expect(response.body.data.name).toBe("Renamed Project");
+    });
+
+    it("rejects a member updating a project", async () => {
+        const newProjectId = await createProject("Guarded Project");
+        await updateRequesterRole(WorkspaceMemberRoleEnum.MEMBER);
+
+        const response = await request(app)
+            .put(`/workspaces/${workspace._id}/projects/${newProjectId}`)
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({name: "Not Allowed"});
+
+        expectResponse(response, ResponseStatus.FORBIDDEN);
+        await updateRequesterRole(WorkspaceMemberRoleEnum.OWNER);
+    });
+
+    it("owner can delete a project", async () => {
+        const newProjectId = await createProject("Deletable Project");
+
+        const response = await request(app)
+            .delete(`/workspaces/${workspace._id}/projects/${newProjectId}`)
+            .set("Cookie", [authCookies]);
+
+        expectResponse(response, ResponseStatus.NO_CONTENT);
+    });
+});
+
+describe("Project member listing testing", () => {
+    it("lists the members of a project", async () => {
+        await updateRequesterRole(WorkspaceMemberRoleEnum.OWNER);
+
+        const newProjectId = await request(app)
+            .post(`/workspaces/${workspace._id}/projects/create`)
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({name: "Member List Project", slug: `member-list-${Date.now()}`})
+            .then((response) => response.body.data._id as string);
+
+        const newUser = await createUser();
+
+        await request(app)
+            .post(`/workspaces/${workspace._id}/projects/${newProjectId}/members`)
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({userId: newUser._id, role: "member"});
+
+        const response = await request(app)
+            .get(`/workspaces/${workspace._id}/projects/${newProjectId}/members`)
+            .set("Cookie", [authCookies]);
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+        expect(
+            response.body.data.some(
+                (member: {userId: {_id: string}}) => member.userId._id === newUser._id.toString(),
+            ),
+        ).toBe(true);
     });
 });

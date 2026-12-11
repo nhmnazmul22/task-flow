@@ -36,5 +36,11 @@ export const canManageBoards = (role?: MemberRole | null): boolean =>
   role === "project_manager" ||
   role === "quality_assurance";
 
+export const canManageProjects = (role?: MemberRole | null): boolean =>
+  role === "owner" || role === "admin";
+
+export const canManageProjectMembers = (role?: MemberRole | null): boolean =>
+  role === "owner" || role === "admin" || role === "project_manager";
+
 export const getRoleLabel = (role: MemberRole): string =>
   memberRoleLabels[role];
