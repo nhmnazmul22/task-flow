@@ -25,40 +25,64 @@ Frontend:
 - TypeScript
 - Vite
 - Tailwind CSS v4
-- Supabase for auth
 - React Router
-- Framer Motion for animations
+- Zod for validation
+- Vitest and React Testing Library for testing
 - Lucide React for icons
 
 ## How to Run
 
 ### Prerequisites
 
-- Node.js installed
-- MongoDB running (or use Docker Compose)
+- Node.js 24 or newer
+- Docker with Docker Compose (default mode)
+- MongoDB running locally or a MongoDB connection string (no-docker mode)
 
-### Using Docker Compose
+### Environment
 
-1. Clone the repository
-2. Configure environment variables in backend/.env and frontend/.env
-3. Run docker compose up
+Copy the environment templates and fill in the values:
 
-### Backend
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
 
-1. Navigate to backend/
-2. Install dependencies: npm install
-3. Configure .env file
-4. Run development server: npm run dev
-5. Run tests: npm test
+### Start and stop
 
-### Frontend
+Default mode builds and starts backend, frontend, and MongoDB with Docker Compose:
 
-1. Navigate to frontend/
-2. Install dependencies: npm install
-3. Configure .env file
-4. Run development server: npm run dev
-5. Run lint: npm run lint
-6. Build for production: npm run build
+```bash
+scripts/start.sh
+scripts/stop.sh
+```
+
+No-docker mode starts both dev servers on the host:
+
+```bash
+scripts/start.sh --no-docker
+scripts/stop.sh --no-docker
+```
+
+Then open http://localhost:3000. The backend listens on http://localhost:5000.
+
+### Manual backend
+
+1. Navigate to `backend/`
+2. Install dependencies: `npm install`
+3. Configure `.env`
+4. Run development server: `npm run dev`
+5. Run tests: `npm test`
+
+### Manual frontend
+
+1. Navigate to `frontend/`
+2. Install dependencies: `npm install`
+3. Configure `.env`
+4. Run development server: `npm run dev`
+5. Run tests: `npm test`
+6. Run lint: `npm run lint`
+7. Build for production: `npm run build`
+
 
 ## Conclusion
 
