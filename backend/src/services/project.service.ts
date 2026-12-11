@@ -178,3 +178,36 @@ export const removeProjectMember = async (req: Request) => {
 
     return await WorkspaceMemberRepo.deleteWorkspaceMember(member._id.toString());
 };
+
+export const updateProject = async (req: Request) => {
+    const projectId = req.params.projectId as string;
+    const payload = req.body;
+
+    const project = await findProjectOrThrow(projectId);
+
+    checkProjectOwnerOrAdminPermission(req);
+
+    const updatedProject = await ProjectRepo.updateProject(projectId, payload);
+
+    if (!updatedProject) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Project not found");
+    }
+
+    return updatedProject;
+};
+
+export const deleteProject = async (req: Request) => {
+    const projectId = req.params.projectId as string;
+
+    const project = await findProjectOrThrow(projectId);
+
+    checkProjectOwnerOrAdminPermission(req);
+
+    const deletedProject = await ProjectRepo.deleteProject(projectId);
+
+    if (!deletedProject) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Project not found");
+    }
+
+    return deletedProject;
+};

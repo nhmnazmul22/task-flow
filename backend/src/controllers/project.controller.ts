@@ -31,3 +31,22 @@ export const removeProjectMember = async (req: Request, res: Response) => {
         data: result,
     });
 };
+export const updateProject = async (req: Request, res: Response) => {
+    const result = await ProjectService.updateProject(req);
+
+    return res.status(200).json({
+        success: true,
+        message: "Project updated successfully",
+        data: result,
+    });
+};
+
+export const deleteProject = async (req: Request, res: Response) => {
+    const result = await ProjectService.deleteProject(req);
+
+    return res.status(ResponseStatus.NO_CONTENT).json({
+        success: true,
+        message: "Project deleted successfully",
+        data: result,
+    });
+};

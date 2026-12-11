@@ -33,3 +33,23 @@ projectRouter.delete(
 );
 
 export default projectRouter;
+
+/**
+ * Project Update
+ * - PUT /workspaces/:id/projects/:projectId - update project (owner/admin only)
+ */
+projectRouter.put(
+    "/:projectId",
+    workspaceOwnerOrAdminMiddleware,
+    ProjectController.updateProject,
+);
+
+/**
+ * Project Delete
+ * - DELETE /workspaces/:id/projects/:projectId - delete project (owner/admin only)
+ */
+projectRouter.delete(
+    "/:projectId",
+    workspaceOwnerOrAdminMiddleware,
+    ProjectController.deleteProject,
+);
