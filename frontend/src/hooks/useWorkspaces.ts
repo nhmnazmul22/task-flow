@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
+import { getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { workspaceService } from "@/services/workspace.service";
 import type { Workspace } from "@/types/workspace";
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong";
 
 export const useWorkspaceList = () => {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchWorkspaces = useCallback(async () => {
     const response = await workspaceService.list();
@@ -21,11 +20,13 @@ export const useWorkspaceList = () => {
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
     try {
       const data = await fetchWorkspaces();
       setWorkspaces(data);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setLoading(false);
     }
@@ -36,22 +37,25 @@ export const useWorkspaceList = () => {
       .then((data) => {
         setWorkspaces(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setLoading(false);
       });
   }, [fetchWorkspaces]);
 
-  return { workspaces, loading, error, reload };
+  return { workspaces, loading, error, errorStatus, reload };
 };
 
 export const useWorkspace = (workspaceId: string) => {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchWorkspace = useCallback(async () => {
     const response = await workspaceService.list();
@@ -64,6 +68,7 @@ export const useWorkspace = (workspaceId: string) => {
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
     try {
       const data = await fetchWorkspace();
       setWorkspace(data);
@@ -72,6 +77,7 @@ export const useWorkspace = (workspaceId: string) => {
       }
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setLoading(false);
     }
@@ -82,14 +88,16 @@ export const useWorkspace = (workspaceId: string) => {
       .then((data) => {
         setWorkspace(data);
         setError(data ? null : "Workspace not found");
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setLoading(false);
       });
   }, [fetchWorkspace]);
 
-  return { workspace, loading, error, reload };
+  return { workspace, loading, error, errorStatus, reload };
 };

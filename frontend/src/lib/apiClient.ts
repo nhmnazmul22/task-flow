@@ -9,6 +9,10 @@ type RequestOptions = Omit<RequestInit, "body"> & {
 const isFormData = (value: unknown): value is FormData =>
   typeof FormData !== "undefined" && value instanceof FormData;
 
+export const UNAUTHORIZED_EVENT = "taskflow:unauthorized";
+
+const isAuthPath = (path: string) => path.startsWith("/auth/");
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -49,6 +53,10 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !isAuthPath(path)) {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    }
+
     const failure = (data ?? {
       success: false,
       message: "Request failed",

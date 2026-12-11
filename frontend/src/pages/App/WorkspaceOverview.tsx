@@ -12,6 +12,7 @@ import {
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
@@ -29,7 +30,8 @@ const WorkspaceOverview = () => {
   const { workspaceId = "" } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { workspace, loading, error, reload } = useWorkspace(workspaceId);
+  const { workspace, loading, error, errorStatus, reload } =
+    useWorkspace(workspaceId);
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -119,18 +121,20 @@ const WorkspaceOverview = () => {
   if (error || !workspace) {
     return (
       <div className="mx-auto max-w-4xl">
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-          <p className="text-sm text-red-600">
-            {error ?? "Workspace not found"}
-          </p>
-          <Link
-            to="/app/workspaces"
-            className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-red-700 hover:underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to workspaces
-          </Link>
-        </div>
+        <ErrorState
+          message={error ?? "Workspace not found"}
+          status={errorStatus}
+          onRetry={reload}
+          action={
+            <Link
+              to="/app/workspaces"
+              className="inline-flex items-center gap-2 text-sm font-medium text-red-700 hover:underline"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to workspaces
+            </Link>
+          }
+        />
       </div>
     );
   }

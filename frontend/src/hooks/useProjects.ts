@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
+import { getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { projectService } from "@/services/project.service";
 import type { Project, ProjectMember } from "@/types/project";
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong";
 
 export const useProjects = (workspaceId: string) => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [settled, setSettled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchProjects = useCallback(async () => {
     const response = await projectService.list(workspaceId);
@@ -21,10 +20,12 @@ export const useProjects = (workspaceId: string) => {
   const reload = useCallback(async () => {
     setSettled(false);
     setError(null);
+    setErrorStatus(null);
     try {
       setProjects(await fetchProjects());
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setSettled(true);
     }
@@ -35,16 +36,18 @@ export const useProjects = (workspaceId: string) => {
       .then((data) => {
         setProjects(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setSettled(true);
       });
   }, [fetchProjects]);
 
-  return { projects, loading: !settled, error, reload };
+  return { projects, loading: !settled, error, errorStatus, reload };
 };
 
 export const useProjectMembers = (
@@ -54,6 +57,7 @@ export const useProjectMembers = (
   const [members, setMembers] = useState<ProjectMember[]>([]);
   const [settled, setSettled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchMembers = useCallback(async () => {
     if (!projectId) {
@@ -74,10 +78,12 @@ export const useProjectMembers = (
 
     setSettled(false);
     setError(null);
+    setErrorStatus(null);
     try {
       setMembers(await fetchMembers());
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setSettled(true);
     }
@@ -92,9 +98,11 @@ export const useProjectMembers = (
       .then((data) => {
         setMembers(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setSettled(true);
@@ -105,6 +113,7 @@ export const useProjectMembers = (
     members,
     loading: Boolean(projectId) && !settled,
     error,
+    errorStatus,
     reload,
   };
 };

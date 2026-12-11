@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { Building2, Plus, RefreshCw } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
@@ -17,7 +18,7 @@ import { isWorkspaceOwner } from "@/types/workspace";
 const Workspaces = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { workspaces, loading, error, reload } = useWorkspaceList();
+  const { workspaces, loading, error, errorStatus, reload } = useWorkspaceList();
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState({ name: "", slug: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -93,15 +94,7 @@ const Workspaces = () => {
       )}
 
       {!loading && error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-          <p className="text-sm text-red-600">{error}</p>
-          <Button variant="secondary" className="mt-3" onClick={reload}>
-            <span className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4" />
-              Try again
-            </span>
-          </Button>
-        </div>
+        <ErrorState message={error} status={errorStatus} onRetry={reload} />
       )}
 
       {!loading && !error && workspaces.length === 0 && (

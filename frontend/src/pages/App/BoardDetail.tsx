@@ -7,13 +7,13 @@ import {
   KanbanSquare,
   Pencil,
   Plus,
-  RefreshCw,
   Trash2,
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
@@ -43,7 +43,10 @@ const BoardDetail = () => {
   const { user } = useAuth();
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
-  const { board, loading, error, reload } = useBoard(workspaceId, boardId);
+  const { board, loading, error, errorStatus, reload } = useBoard(
+    workspaceId,
+    boardId,
+  );
 
   const currentMember = members.find(
     (member) => getMemberUser(member)?._id === user?._id,
@@ -53,6 +56,7 @@ const BoardDetail = () => {
     tasks,
     loading: tasksLoading,
     error: tasksError,
+    errorStatus: tasksErrorStatus,
     reload: reloadTasks,
   } = useBoardTasks(workspaceId, boardId, canManage);
 
@@ -304,15 +308,11 @@ const BoardDetail = () => {
   if (error || !board) {
     return (
       <div className="mx-auto max-w-4xl">
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-          <p className="text-sm text-red-600">{error ?? "Board not found"}</p>
-          <div className="mt-3 flex items-center gap-3">
-            <Button variant="secondary" onClick={reload}>
-              <span className="flex items-center gap-2">
-                <RefreshCw className="w-4 h-4" />
-                Try again
-              </span>
-            </Button>
+        <ErrorState
+          message={error ?? "Board not found"}
+          status={errorStatus}
+          onRetry={reload}
+          action={
             <Link
               to={`/app/workspaces/${workspaceId}/boards`}
               className="inline-flex items-center gap-2 text-sm font-medium text-red-700 hover:underline"
@@ -320,8 +320,8 @@ const BoardDetail = () => {
               <ArrowLeft className="w-4 h-4" />
               Back to boards
             </Link>
-          </div>
-        </div>
+          }
+        />
       </div>
     );
   }
@@ -381,15 +381,12 @@ const BoardDetail = () => {
       )}
 
       {canManage && tasksError && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-          <p className="text-sm text-red-600">{tasksError}</p>
-          <Button variant="secondary" className="mt-3" onClick={reloadTasks}>
-            <span className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4" />
-              Reload tasks
-            </span>
-          </Button>
-        </div>
+        <ErrorState
+          message={tasksError}
+          status={tasksErrorStatus}
+          onRetry={reloadTasks}
+          retryLabel="Reload tasks"
+        />
       )}
 
       {board.columns.length === 0 ? (

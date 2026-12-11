@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Mail, Pencil, RefreshCw, UserPlus } from "lucide-react";
+import { ArrowLeft, Mail, Pencil, UserPlus } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
@@ -50,7 +51,7 @@ const Members = () => {
   const { workspaceId = "" } = useParams();
   const { user } = useAuth();
   const { workspace } = useWorkspace(workspaceId);
-  const { members, loading, error, reload } =
+  const { members, loading, error, errorStatus, reload } =
     useWorkspaceMembers(workspaceId);
 
   const currentMember = members.find(
@@ -374,15 +375,7 @@ const Members = () => {
       )}
 
       {!loading && error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-          <p className="text-sm text-red-600">{error}</p>
-          <Button variant="secondary" className="mt-3" onClick={reload}>
-            <span className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4" />
-              Try again
-            </span>
-          </Button>
-        </div>
+        <ErrorState message={error} status={errorStatus} onRetry={reload} />
       )}
 
       {!loading && !error && (

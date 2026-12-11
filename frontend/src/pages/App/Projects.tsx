@@ -5,7 +5,6 @@ import {
   FolderKanban,
   Pencil,
   Plus,
-  RefreshCw,
   Trash2,
   Users,
 } from "lucide-react";
@@ -13,6 +12,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import ProjectMembersModal from "@/components/projects/ProjectMembersModal";
@@ -33,7 +33,7 @@ const Projects = () => {
   const { user } = useAuth();
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
-  const { projects, loading, error, reload } = useProjects(workspaceId);
+  const { projects, loading, error, errorStatus, reload } = useProjects(workspaceId);
 
   const currentMember = members.find(
     (member) => getMemberUser(member)?._id === user?._id,
@@ -165,15 +165,7 @@ const Projects = () => {
       )}
 
       {!loading && error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
-          <p className="text-sm text-red-600">{error}</p>
-          <Button variant="secondary" className="mt-3" onClick={reload}>
-            <span className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4" />
-              Try again
-            </span>
-          </Button>
-        </div>
+        <ErrorState message={error} status={errorStatus} onRetry={reload} />
       )}
 
       {!loading && !error && projects.length === 0 && (

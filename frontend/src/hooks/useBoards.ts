@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
+import { getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { boardService } from "@/services/board.service";
 import type { Board, BoardWithColumns } from "@/types/board";
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong";
 
 export const useBoards = (workspaceId: string) => {
   const [boards, setBoards] = useState<Board[]>([]);
   const [settled, setSettled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchBoards = useCallback(async () => {
     const response = await boardService.list(workspaceId);
@@ -21,10 +20,12 @@ export const useBoards = (workspaceId: string) => {
   const reload = useCallback(async () => {
     setSettled(false);
     setError(null);
+    setErrorStatus(null);
     try {
       setBoards(await fetchBoards());
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setSettled(true);
     }
@@ -35,22 +36,25 @@ export const useBoards = (workspaceId: string) => {
       .then((data) => {
         setBoards(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setSettled(true);
       });
   }, [fetchBoards]);
 
-  return { boards, loading: !settled, error, reload };
+  return { boards, loading: !settled, error, errorStatus, reload };
 };
 
 export const useBoard = (workspaceId: string, boardId: string) => {
   const [board, setBoard] = useState<BoardWithColumns | null>(null);
   const [settled, setSettled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchBoard = useCallback(async () => {
     const response = await boardService.get(workspaceId, boardId);
@@ -63,10 +67,12 @@ export const useBoard = (workspaceId: string, boardId: string) => {
   const reload = useCallback(async () => {
     setSettled(false);
     setError(null);
+    setErrorStatus(null);
     try {
       setBoard(await fetchBoard());
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setSettled(true);
     }
@@ -77,14 +83,16 @@ export const useBoard = (workspaceId: string, boardId: string) => {
       .then((data) => {
         setBoard(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setSettled(true);
       });
   }, [fetchBoard]);
 
-  return { board, loading: !settled, error, reload };
+  return { board, loading: !settled, error, errorStatus, reload };
 };

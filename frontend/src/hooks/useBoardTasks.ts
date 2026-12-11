@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { taskService } from "@/services/task.service";
 import type { Task } from "@/types/task";
-
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong";
 
 export const useBoardTasks = (
   workspaceId: string,
@@ -13,6 +11,7 @@ export const useBoardTasks = (
   const [tasks, setTasks] = useState<Task[]>([]);
   const [settled, setSettled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchTasks = useCallback(async () => {
     const response = await taskService.list(workspaceId, boardId);
@@ -29,10 +28,12 @@ export const useBoardTasks = (
 
     setSettled(false);
     setError(null);
+    setErrorStatus(null);
     try {
       setTasks(await fetchTasks());
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setSettled(true);
     }
@@ -47,9 +48,11 @@ export const useBoardTasks = (
       .then((data) => {
         setTasks(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setSettled(true);
@@ -60,6 +63,7 @@ export const useBoardTasks = (
     tasks: tasks.filter((task) => task.boardId === boardId),
     loading: enabled && !settled,
     error,
+    errorStatus,
     reload,
   };
 };

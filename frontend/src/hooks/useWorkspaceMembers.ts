@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
+import { getErrorMessage, getErrorStatus } from "@/lib/errors";
 import { invitationService } from "@/services/invitation.service";
 import { workspaceMemberService } from "@/services/workspaceMember.service";
 import type { Invitation } from "@/types/invitation";
 import type { WorkspaceMember } from "@/types/workspace";
 
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "Something went wrong";
-
 export const useWorkspaceMembers = (workspaceId: string) => {
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchMembers = useCallback(async () => {
     const response = await workspaceMemberService.list(workspaceId);
@@ -23,10 +22,12 @@ export const useWorkspaceMembers = (workspaceId: string) => {
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
     try {
       setMembers(await fetchMembers());
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setLoading(false);
     }
@@ -37,16 +38,18 @@ export const useWorkspaceMembers = (workspaceId: string) => {
       .then((data) => {
         setMembers(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setLoading(false);
       });
   }, [fetchMembers]);
 
-  return { members, loading, error, reload };
+  return { members, loading, error, errorStatus, reload };
 };
 
 export const useWorkspaceInvitations = (
@@ -56,6 +59,7 @@ export const useWorkspaceInvitations = (
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [settled, setSettled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchInvitations = useCallback(async () => {
     const response = await invitationService.list(workspaceId);
@@ -71,10 +75,12 @@ export const useWorkspaceInvitations = (
     }
     setSettled(false);
     setError(null);
+    setErrorStatus(null);
     try {
       setInvitations(await fetchInvitations());
     } catch (loadError) {
       setError(getErrorMessage(loadError));
+      setErrorStatus(getErrorStatus(loadError));
     } finally {
       setSettled(true);
     }
@@ -89,9 +95,11 @@ export const useWorkspaceInvitations = (
       .then((data) => {
         setInvitations(data);
         setError(null);
+        setErrorStatus(null);
       })
       .catch((loadError: unknown) => {
         setError(getErrorMessage(loadError));
+        setErrorStatus(getErrorStatus(loadError));
       })
       .finally(() => {
         setSettled(true);
@@ -102,6 +110,7 @@ export const useWorkspaceInvitations = (
     invitations,
     loading: enabled && !settled,
     error,
+    errorStatus,
     reload,
   };
 };
