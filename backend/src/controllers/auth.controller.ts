@@ -27,8 +27,12 @@ export const login = async (req: Request, res: Response) => {
   });
 };
 
-export const logout = async (req: Request, res: Response) => {
-  res.clearCookie("token");
+export const logout = async (_req: Request, res: Response) => {
+  res.clearCookie("authToken", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+  });
 
   return res.status(ResponseStatus.SUCCESS).json({
     success: true,
