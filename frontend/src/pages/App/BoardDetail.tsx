@@ -17,9 +17,11 @@ import EmptyState from "@/components/ui/EmptyState";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
+import TaskFormModal from "@/components/boards/TaskFormModal";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useBoard } from "@/hooks/useBoards";
+import { useBoardTasks } from "@/hooks/useBoardTasks";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { useWorkspace } from "@/hooks/useWorkspaces";
 import { boardColumnSchema, boardSchema } from "@/lib/boardValidation";
@@ -32,6 +34,7 @@ import {
   type BoardColumn,
   type BoardColumnStatus,
 } from "@/types/board";
+import { priorityLabels, priorityVariants, type Task } from "@/types/task";
 import { getMemberUser } from "@/types/workspace";
 
 const BoardDetail = () => {
@@ -46,6 +49,12 @@ const BoardDetail = () => {
     (member) => getMemberUser(member)?._id === user?._id,
   );
   const canManage = canManageBoards(currentMember?.role);
+  const {
+    tasks,
+    loading: tasksLoading,
+    error: tasksError,
+    reload: reloadTasks,
+  } = useBoardTasks(workspaceId, boardId, canManage);
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [boardName, setBoardName] = useState("");
@@ -68,6 +77,31 @@ const BoardDetail = () => {
   const [deletingColumn, setDeletingColumn] = useState(false);
 
   const [moving, setMoving] = useState(false);
+
+  const [taskModal, setTaskModal] = useState<{
+    task: Task | null;
+    columnId: string;
+  } | null>(null);
+
+  const refreshBoardAndTasks = async () => {
+    await Promise.all([reload(), reloadTasks()]);
+  };
+
+  const getAssigneeName = (assignee?: string | null): string | null => {
+    if (!assignee) {
+      return null;
+    }
+
+    const member = members.find(
+      (workspaceMember) => getMemberUser(workspaceMember)?._id === assignee,
+    );
+
+    if (!member) {
+      return null;
+    }
+
+    return getMemberUser(member)?.fullName ?? null;
+  };
 
   const usedStatuses = new Set(
     board?.columns.map((column) => column.status) ?? [],
@@ -337,6 +371,27 @@ const BoardDetail = () => {
         </div>
       </div>
 
+      {!canManage && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <p className="text-sm text-slate-600">
+            Your workspace role can view boards but cannot access task details.
+            Ask an owner or admin for a board management role.
+          </p>
+        </div>
+      )}
+
+      {canManage && tasksError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5">
+          <p className="text-sm text-red-600">{tasksError}</p>
+          <Button variant="secondary" className="mt-3" onClick={reloadTasks}>
+            <span className="flex items-center gap-2">
+              <RefreshCw className="w-4 h-4" />
+              Reload tasks
+            </span>
+          </Button>
+        </div>
+      )}
+
       {board.columns.length === 0 ? (
         <EmptyState
           icon={KanbanSquare}
@@ -352,7 +407,12 @@ const BoardDetail = () => {
         />
       ) : (
         <div className="flex gap-4 overflow-x-auto pb-2">
-          {board.columns.map((column, index) => (
+          {board.columns.map((column, index) => {
+            const columnTasks = tasks
+              .filter((task) => task.columnId === column._id)
+              .sort((a, b) => a.position - b.position);
+
+            return (
             <section
               key={column._id}
               className="flex w-72 shrink-0 flex-col rounded-xl border border-slate-200 bg-slate-50"
@@ -397,10 +457,62 @@ const BoardDetail = () => {
               </header>
 
               <div className="flex-1 space-y-2 px-3 py-3">
-                {column.cards.length === 0 && (
+                {tasksLoading && (
+                  <div className="h-16 animate-pulse rounded-lg bg-slate-200" />
+                )}
+
+                {!tasksLoading && columnTasks.length === 0 && (
                   <p className="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-xs text-slate-400">
                     No tasks yet
                   </p>
+                )}
+
+                {columnTasks.map((task) => {
+                  const assigneeName = getAssigneeName(task.assignee);
+                  return (
+                    <button
+                      key={task._id}
+                      type="button"
+                      onClick={() => setTaskModal({ task, columnId: column._id })}
+                      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left transition-colors hover:border-emerald-300"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-medium text-slate-800">
+                          {task.title}
+                        </p>
+                        <Badge variant={priorityVariants[task.priority]}>
+                          {priorityLabels[task.priority]}
+                        </Badge>
+                      </div>
+                      {(assigneeName || task.dueDate) && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          {assigneeName && <span>{assigneeName}</span>}
+                          {task.dueDate && (
+                            <span>
+                              Due{" "}
+                              {new Date(task.dueDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {canManage && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full"
+                    onClick={() =>
+                      setTaskModal({ task: null, columnId: column._id })
+                    }
+                  >
+                    <span className="flex items-center gap-1">
+                      <Plus className="w-3.5 h-3.5" />
+                      Add task
+                    </span>
+                  </Button>
                 )}
               </div>
 
@@ -429,7 +541,8 @@ const BoardDetail = () => {
                 </footer>
               )}
             </section>
-          ))}
+            );
+          })}
 
           {canManage && availableStatuses.length > 0 && (
             <button
@@ -573,6 +686,20 @@ const BoardDetail = () => {
         onConfirm={handleDeleteColumn}
         onClose={() => setDeleteColumn(null)}
       />
+
+      {taskModal && (
+        <TaskFormModal
+          key={`${taskModal.task?._id ?? "new"}-${taskModal.columnId}`}
+          workspaceId={workspaceId}
+          boardId={board._id}
+          columns={board.columns}
+          members={members}
+          task={taskModal.task}
+          defaultColumnId={taskModal.columnId}
+          onSaved={refreshBoardAndTasks}
+          onClose={() => setTaskModal(null)}
+        />
+      )}
     </div>
   );
 };
