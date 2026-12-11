@@ -13,6 +13,7 @@ This is the React frontend for the Task Flow multi-tenant task management system
 - Framer Motion for animations
 - Lucide React for icons
 - Zod for form validation
+- Testing will done React testing library and Vitest. Each component need test case and all feature must be end to end test case covered.
 - For authentications we will look the backend apis not on the supabase. Because we don't want to use supabase for authentication. We have already a JWT authentication that will send cookies by secure Http. So, don't introduce supabase code for authentication instead use our normal backend authentication flow.
 
 ## Important Rules
