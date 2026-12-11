@@ -1,232 +1,159 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Logo from "@/components/common/Logo.tsx";
 
-const CARDS = [
+type PreviewCard = {
+  title: string;
+  priority?: "amber" | "plum" | "pine";
+  due?: string;
+};
+
+type PreviewColumn = {
+  name: string;
+  marker: string;
+  cards: PreviewCard[];
+};
+
+const COLUMNS: PreviewColumn[] = [
   {
-    id: 1,
-    tag: "Sprint Planning",
-    tagColor: "bg-sky-400",
-    title: "Design system review",
-    desc: "Audit component library and update tokens for v2",
-    progress: 72,
-    members: ["A", "J", "K"],
-    memberColors: ["bg-sky-500", "bg-violet-400", "bg-amber-400"],
-  },
-  {
-    id: 2,
-    tag: "In Progress",
-    tagColor: "bg-amber-400",
-    title: "API integration",
-    desc: "Connect frontend to new REST endpoints and test flows",
-    progress: 45,
-    members: ["M", "S"],
-    memberColors: ["bg-emerald-400", "bg-rose-400"],
-  },
-  {
-    id: 3,
-    tag: "Completed",
-    tagColor: "bg-emerald-400",
-    title: "User onboarding flow",
-    desc: "Multi-step wizard with progress tracking and validation",
-    progress: 100,
-    members: ["R", "L", "P", "D"],
-    memberColors: [
-      "bg-emerald-400",
-      "bg-amber-400",
-      "bg-sky-400",
-      "bg-rose-400",
+    name: "Backlog",
+    marker: "bg-muted/50",
+    cards: [
+      { title: "Scope billing rules" },
+      { title: "Audit empty states", due: "Fri" },
     ],
   },
   {
-    id: 4,
-    tag: "Backlog",
-    tagColor: "bg-slate-400",
-    title: "Performance audit",
-    desc: "Lighthouse scores, bundle analysis, and lazy loading",
-    progress: 20,
-    members: ["J"],
-    memberColors: ["bg-violet-400"],
+    name: "In progress",
+    marker: "bg-amber",
+    cards: [
+      { title: "Board filters", priority: "amber", due: "Today" },
+      { title: "Session refresh", priority: "plum" },
+    ],
+  },
+  {
+    name: "Done",
+    marker: "bg-pine",
+    cards: [{ title: "Invite flow", priority: "pine" }],
   },
 ];
 
-const CARD_INTERVAL = 3500;
-
-const SlideCard = ({
-  card,
-  direction,
-}: {
-  card: (typeof CARDS)[number];
-  direction: number;
-}) => (
-  <motion.div
-    key={card.id}
-    initial={{ opacity: 0, x: direction > 0 ? 180 : -180, scale: 0.92 }}
-    animate={{ opacity: 1, x: 0, scale: 1 }}
-    exit={{ opacity: 0, x: direction > 0 ? -180 : 180, scale: 0.92 }}
-    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-    className="absolute inset-0 flex items-center justify-center"
-  >
-    <div className="w-full max-w-sm bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/12 shadow-2xl">
-      {/* Tag */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className={`w-2.5 h-2.5 rounded-full ${card.tagColor}`} />
-        <span className="text-white/60 text-xs font-semibold uppercase tracking-widest">
-          {card.tag}
-        </span>
-      </div>
-
-      {/* Title & desc */}
-      <h3 className="text-white text-xl font-bold leading-snug mb-2">
-        {card.title}
-      </h3>
-      <p className="text-white/50 text-sm leading-relaxed mb-5">{card.desc}</p>
-
-      {/* Progress bar */}
-      <div className="mb-5">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-white/40 text-xs font-medium">Progress</span>
-          <span className="text-white/70 text-xs font-semibold">
-            {card.progress}%
-          </span>
-        </div>
-        <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${card.progress}%` }}
-            transition={{ duration: 1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className={`h-full rounded-full ${
-              card.progress === 100 ? "bg-emerald-400" : "bg-emerald-400"
-            }`}
-          />
-        </div>
-      </div>
-
-      {/* Avatars */}
-      <div className="flex items-center gap-2">
-        <div className="flex -space-x-2">
-          {card.members.map((m, i) => (
-            <div
-              key={i}
-              className={`w-7 h-7 rounded-full ${card.memberColors[i]} flex items-center justify-center text-white text-xs font-bold border-2 border-emerald-700/50`}
-            >
-              {m}
-            </div>
-          ))}
-        </div>
-        <span className="text-white/40 text-xs ml-1">
-          {card.members.length} member{card.members.length > 1 ? "s" : ""}
-        </span>
-      </div>
-    </div>
-  </motion.div>
-);
+const priorityRail: Record<NonNullable<PreviewCard["priority"]>, string> = {
+  amber: "bg-amber",
+  plum: "bg-plum",
+  pine: "bg-pine",
+};
 
 const AuthVisual = () => {
-  const [current, setCurrent] = useState(0);
-  const [direction, setDirection] = useState(1);
+  const reduceMotion = useReducedMotion();
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setDirection(1);
-      setCurrent((prev) => (prev + 1) % CARDS.length);
-    }, CARD_INTERVAL);
-    return () => clearInterval(timer);
-  }, []);
+  const rise = (delay: number) =>
+    reduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 12 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.5, delay, ease: "easeOut" as const },
+        };
 
   return (
-    <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden bg-linear-to-br from-emerald-600 via-emerald-800 to-emerald-700">
-      {/* Grid pattern */}
+    <div className="relative hidden overflow-hidden bg-pine-deep lg:flex lg:flex-col">
+      <div className="grid-field absolute inset-0" aria-hidden="true" />
       <div
-        className="absolute inset-0 opacity-[0.06]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
+        aria-hidden="true"
+        className="absolute -top-32 -right-24 h-96 w-96 rounded-full bg-pine/60 blur-3xl"
       />
 
-      {/* Glow orbs */}
-      <motion.div
-        className="absolute top-[18%] left-[12%] w-80 h-80 rounded-full blur-3xl bg-emerald-400/25"
-        animate={{ scale: [1, 1.15, 1], opacity: [0.25, 0.35, 0.25] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute bottom-[18%] right-[8%] w-72 h-72 rounded-full blur-3xl bg-emerald-700/20"
-        animate={{ scale: [1, 1.12, 1], opacity: [0.2, 0.3, 0.2] }}
-        transition={{
-          duration: 7,
-          repeat: Infinity,
-          ease: "easeInOut",
-          delay: 2,
-        }}
-      />
-
-      {/* Center headline — sits above the card */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center pointer-events-none z-10">
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="text-white text-3xl xl:text-4xl font-bold leading-tight mb-3"
-        >
-          Where teams
-          <br />
-          move forward
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="text-white/50 text-base max-w-xs mb-8"
-        >
-          Organize, track, and deliver — all in one flow.
-        </motion.p>
-
-        {/* Card carousel */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="relative w-full max-w-sm h-64"
-        >
-          <AnimatePresence mode="popLayout" custom={direction}>
-            <SlideCard
-              key={CARDS[current].id}
-              card={CARDS[current]}
-              direction={direction}
-            />
-          </AnimatePresence>
-        </motion.div>
-
-        {/* Dots indicator */}
-        <div className="flex gap-2 mt-5">
-          {CARDS.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => {
-                setDirection(i > current ? 1 : -1);
-                setCurrent(i);
-              }}
-              className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                i === current ? "bg-white w-6" : "bg-white/30 hover:bg-white/50"
-              }`}
-              aria-label={`Go to card ${i + 1}`}
-            />
-          ))}
-        </div>
+      <div className="relative z-10 flex items-center justify-between px-10 pt-8">
+        <Logo />
       </div>
 
-      {/* Branding — top left */}
-      <motion.div
-        initial={{ opacity: 0, x: -16 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute top-6 left-8 flex items-center gap-3 z-10"
-      >
-        <Logo />
-      </motion.div>
+      <div className="relative z-10 flex flex-1 flex-col justify-center px-10 py-10">
+        <motion.div {...rise(0.05)}>
+          <span className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium text-pine-tint">
+            <span className="h-1.5 w-1.5 rounded-full bg-pine-tint" />
+            Built for delivery teams
+          </span>
+
+          <h1 className="mt-6 max-w-md font-display text-[44px] leading-[1.05] text-white">
+            Every handoff,
+            <br />
+            in plain sight.
+          </h1>
+          <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/60">
+            Workspaces, projects, and boards share one source of truth, so the
+            next step is always obvious.
+          </p>
+        </motion.div>
+
+        <motion.div
+          {...rise(0.15)}
+          className="mt-9 w-full max-w-[430px] rounded-xl border border-white/10 bg-surface p-3 shadow-lift"
+        >
+          <div className="flex items-center justify-between border-b border-line px-1 pb-2.5">
+            <p className="text-[12px] font-medium text-ink">Delivery board</p>
+            <p className="tabular text-[11px] text-muted">5 of 12 done</p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 pt-2.5">
+            {COLUMNS.map((column) => (
+              <div
+                key={column.name}
+                className="rounded-md bg-canvas p-1.5"
+              >
+                <div className="flex items-center gap-1.5 px-1 pb-2 text-[10px] font-medium text-ink-soft">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${column.marker}`}
+                  />
+                  <span className="truncate">{column.name}</span>
+                  <span className="tabular ml-auto text-muted">
+                    {column.cards.length}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {column.cards.map((card) => (
+                    <div
+                      key={card.title}
+                      className="rounded border border-line bg-surface p-2"
+                    >
+                      <div className="flex items-start gap-1.5">
+                        {card.priority && (
+                          <span
+                            className={`mt-0.5 h-1 w-1 shrink-0 rounded-full ${priorityRail[card.priority]}`}
+                          />
+                        )}
+                        <p className="text-[11px] leading-snug font-medium text-ink">
+                          {card.title}
+                        </p>
+                      </div>
+                      {card.due && (
+                        <p className="tabular mt-1.5 text-[10px] text-muted">
+                          {card.due}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        <motion.div {...rise(0.25)} className="mt-8 flex flex-wrap gap-2">
+          {["Owner", "Project manager", "QA", "Developer"].map((role) => (
+            <span
+              key={role}
+              className="rounded-md border border-white/10 px-2.5 py-1 text-[11px] text-white/55"
+            >
+              {role}
+            </span>
+          ))}
+        </motion.div>
+      </div>
+
+      <p className="relative z-10 px-10 pb-8 text-[11px] text-white/35">
+        Multi-tenant by design. Your work stays in its workspace.
+      </p>
     </div>
   );
 };

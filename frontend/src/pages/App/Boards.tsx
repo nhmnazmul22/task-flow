@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
-  ArrowLeft,
+  ArrowUpRight,
   KanbanSquare,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
@@ -125,40 +126,30 @@ const Boards = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <Link
-          to={`/app/workspaces/${workspaceId}`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {workspace?.name ?? "Workspace"}
-        </Link>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Boards</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Track work across the default workflow columns.
-            </p>
-          </div>
-          {canManage && (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        breadcrumb={{
+          label: workspace?.name ?? "Workspace",
+          to: `/app/workspaces/${workspaceId}`,
+        }}
+        title="Boards"
+        description="Move work through the five delivery stages, from backlog to done."
+        actions={
+          canManage ? (
             <Button variant="primary" onClick={openCreate}>
-              <span className="flex items-center gap-2">
-                <Plus className="w-4 h-4" />
-                New board
-              </span>
+              <Plus className="h-4 w-4" />
+              New board
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {loading && (
         <div className="grid gap-4 sm:grid-cols-2">
           {[0, 1].map((item) => (
             <div
               key={item}
-              className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white"
+              className="h-32 animate-pulse rounded-xl border border-line bg-surface"
             />
           ))}
         </div>
@@ -186,54 +177,48 @@ const Boards = () => {
       {!loading && !error && boards.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           {boards.map((board) => (
-            <div
+            <article
               key={board._id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5"
+              className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-pine/30"
             >
               <Link
                 to={`/app/workspaces/${workspaceId}/boards/${board._id}`}
-                className="group flex items-center gap-3"
+                className="group flex items-center gap-3 px-4 py-4"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                  <KanbanSquare className="w-5 h-5" />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-pine">
+                  <KanbanSquare className="h-4 w-4" />
                 </span>
-                <div>
-                  <p className="font-semibold text-slate-900 group-hover:text-indigo-700">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink">
                     {board.name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="truncate text-xs text-muted">
                     {board.createdAt
                       ? `Created ${new Date(board.createdAt).toLocaleDateString()}`
                       : "Open board"}
                   </p>
                 </div>
+                <ArrowUpRight className="h-4 w-4 text-muted transition-colors group-hover:text-pine" />
               </Link>
 
               {canManage && (
-                <div className="mt-4 flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => openEdit(board)}
-                  >
-                    <span className="flex items-center gap-1">
-                      <Pencil className="w-3.5 h-3.5" />
-                      Rename
-                    </span>
+                <div className="flex items-center gap-1 border-t border-line px-3 py-2">
+                  <Button variant="ghost" size="sm" onClick={() => openEdit(board)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                    Rename
                   </Button>
                   <Button
-                    variant="danger"
+                    variant="ghost"
                     size="sm"
+                    className="ml-auto text-danger hover:bg-danger-tint hover:text-danger"
                     onClick={() => setDeleteTarget(board)}
                   >
-                    <span className="flex items-center gap-1">
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Delete
-                    </span>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Delete
                   </Button>
                 </div>
               )}
-            </div>
+            </article>
           ))}
         </div>
       )}
@@ -279,7 +264,7 @@ const Boards = () => {
             error={errors.name}
             required
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             New boards start with Backlog, To do, In progress, QA, and Done
             columns.
           </p>

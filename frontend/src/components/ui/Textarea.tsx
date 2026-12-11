@@ -15,7 +15,7 @@ const Textarea = ({
   return (
     <div className="mb-4">
       <label
-        className="block text-gray-700 text-sm font-medium mb-2"
+        className="mb-1.5 block text-[13px] font-medium text-ink-soft"
         htmlFor={id}
       >
         {label}
@@ -24,16 +24,15 @@ const Textarea = ({
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-full px-4 py-2.5 border rounded-lg text-gray-800 transition-all duration-200
-                focus:outline-none focus:ring-2 ${
-                  error
-                    ? "border-red-400 focus:ring-red-400"
-                    : "border-gray-300 focus:ring-emerald-400"
-                } ${className}`}
+        className={`w-full rounded-lg border bg-surface px-3 py-2.5 text-sm text-ink transition-colors placeholder:text-muted/60 focus:outline-none focus:ring-2 ${
+          error
+            ? "border-danger/50 focus:border-danger focus:ring-danger/15"
+            : "border-line hover:border-ink/20 focus:border-pine focus:ring-pine/15"
+        } ${className}`}
         {...props}
       />
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-xs text-red-500">
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-danger">
           {error}
         </p>
       )}

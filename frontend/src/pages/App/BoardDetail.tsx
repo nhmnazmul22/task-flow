@@ -9,6 +9,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -34,8 +35,23 @@ import {
   type BoardColumn,
   type BoardColumnStatus,
 } from "@/types/board";
-import { priorityLabels, priorityVariants, type Task } from "@/types/task";
+import { type Task, type TaskPriority } from "@/types/task";
 import { getMemberUser } from "@/types/workspace";
+
+const statusTone: Record<BoardColumnStatus, string> = {
+  backlog: "bg-muted/50",
+  task: "bg-ink/35",
+  inProgress: "bg-amber",
+  QA: "bg-plum",
+  completed: "bg-pine",
+};
+
+const priorityTone: Record<TaskPriority, string> = {
+  low: "bg-muted/50",
+  medium: "bg-ink/35",
+  high: "bg-amber",
+  urgent: "bg-danger",
+};
 
 const BoardDetail = () => {
   const { workspaceId = "", boardId = "" } = useParams();
@@ -326,67 +342,64 @@ const BoardDetail = () => {
     );
   }
 
+  const totalCards = board.columns.reduce(
+    (total, column) => total + column.cards.length,
+    0,
+  );
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <Link
-          to={`/app/workspaces/${workspaceId}/boards`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {workspace?.name ?? "Workspace"} boards
-        </Link>
-
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <KanbanSquare className="w-6 h-6" />
-            </span>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">
-                {board.name}
-              </h1>
-              <p className="text-sm text-slate-500">
-                {board.columns.length} columns
-              </p>
-            </div>
-          </div>
-
-          {canManage && (
-            <div className="flex items-center gap-2">
+    <div className="mx-auto max-w-[1400px]">
+      <PageHeader
+        breadcrumb={{
+          label: `${workspace?.name ?? "Workspace"} boards`,
+          to: `/app/workspaces/${workspaceId}/boards`,
+        }}
+        title={board.name}
+        description="Follow each card through the delivery stages. Open a card to edit its details."
+        meta={
+          <>
+            <Badge variant="neutral">{board.columns.length} columns</Badge>
+            <Badge variant="neutral">{totalCards} tasks</Badge>
+          </>
+        }
+        actions={
+          canManage ? (
+            <>
               <Button variant="secondary" onClick={openRename}>
-                <span className="flex items-center gap-2">
-                  <Pencil className="w-4 h-4" />
-                  Rename
-                </span>
+                <Pencil className="h-4 w-4" />
+                Rename
               </Button>
-              <Button variant="danger" onClick={() => setDeleteBoardOpen(true)}>
-                <span className="flex items-center gap-2">
-                  <Trash2 className="w-4 h-4" />
-                  Delete board
-                </span>
+              <Button
+                variant="ghost"
+                className="text-danger hover:bg-danger-tint hover:text-danger"
+                onClick={() => setDeleteBoardOpen(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete board
               </Button>
-            </div>
-          )}
-        </div>
-      </div>
+            </>
+          ) : undefined
+        }
+      />
 
       {!canManage && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-600">
-            Your workspace role can view boards but cannot access task details.
-            Ask an owner or admin for a board management role.
+        <div className="mb-5 rounded-lg border border-line bg-surface px-4 py-3">
+          <p className="text-[13px] leading-relaxed text-ink-soft">
+            Your workspace role can view this board but cannot open task
+            details. Ask an owner or admin for a board management role.
           </p>
         </div>
       )}
 
       {canManage && tasksError && (
-        <ErrorState
-          message={tasksError}
-          status={tasksErrorStatus}
-          onRetry={reloadTasks}
-          retryLabel="Reload tasks"
-        />
+        <div className="mb-5">
+          <ErrorState
+            message={tasksError}
+            status={tasksErrorStatus}
+            onRetry={reloadTasks}
+            retryLabel="Reload tasks"
+          />
+        </div>
       )}
 
       {board.columns.length === 0 ? (
@@ -403,141 +416,159 @@ const BoardDetail = () => {
           }
         />
       ) : (
-        <div className="flex gap-4 overflow-x-auto pb-2">
+        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-3">
           {board.columns.map((column, index) => {
             const columnTasks = tasks
               .filter((task) => task.columnId === column._id)
               .sort((a, b) => a.position - b.position);
 
             return (
-            <section
-              key={column._id}
-              className="flex w-72 shrink-0 flex-col rounded-xl border border-slate-200 bg-slate-50"
-            >
-              <header className="flex items-start justify-between gap-2 border-b border-slate-200 px-4 py-3">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
+              <section
+                key={column._id}
+                className="flex w-[292px] shrink-0 flex-col rounded-xl border border-line bg-surface"
+              >
+                <header className="flex items-center gap-2 border-b border-line px-3 py-2.5">
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusTone[column.status]}`}
+                  />
+                  <h2 className="truncate text-[13px] font-semibold text-ink">
                     {column.title}
                   </h2>
-                  <div className="mt-1 flex items-center gap-2">
-                    <Badge variant="info">
-                      {columnStatusLabels[column.status]}
-                    </Badge>
-                    <span className="text-xs text-slate-500">
-                      {column.cards.length} card
-                      {column.cards.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                </div>
-                {canManage && (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label={`Move ${column.title} left`}
-                      className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-600 disabled:opacity-40"
-                      disabled={moving || index === 0}
-                      onClick={() => handleMove(index, -1)}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Move ${column.title} right`}
-                      className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-600 disabled:opacity-40"
-                      disabled={moving || index === board.columns.length - 1}
-                      onClick={() => handleMove(index, 1)}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </header>
+                  <span className="tabular rounded bg-canvas px-1.5 py-0.5 text-[11px] text-muted">
+                    {columnTasks.length}
+                  </span>
 
-              <div className="flex-1 space-y-2 px-3 py-3">
-                {tasksLoading && (
-                  <div className="h-16 animate-pulse rounded-lg bg-slate-200" />
-                )}
+                  {canManage && (
+                    <div className="ml-auto flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        aria-label={`Move ${column.title} left`}
+                        className="rounded p-1 text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-30"
+                        disabled={moving || index === 0}
+                        onClick={() => handleMove(index, -1)}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${column.title} right`}
+                        className="rounded p-1 text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-30"
+                        disabled={moving || index === board.columns.length - 1}
+                        onClick={() => handleMove(index, 1)}
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </header>
 
-                {!tasksLoading && columnTasks.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-xs text-slate-400">
-                    No tasks yet
-                  </p>
-                )}
+                <div className="flex-1 space-y-2 bg-canvas/40 px-2 py-2">
+                  {tasksLoading && (
+                    <>
+                      <div className="h-16 animate-pulse rounded-md bg-canvas" />
+                      <div className="h-16 animate-pulse rounded-md bg-canvas" />
+                    </>
+                  )}
 
-                {columnTasks.map((task) => {
-                  const assigneeName = getAssigneeName(task.assignee);
-                  return (
-                    <button
-                      key={task._id}
-                      type="button"
-                      onClick={() => setTaskModal({ task, columnId: column._id })}
-                      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left transition-colors hover:border-emerald-300"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-medium text-slate-800">
-                          {task.title}
-                        </p>
-                        <Badge variant={priorityVariants[task.priority]}>
-                          {priorityLabels[task.priority]}
-                        </Badge>
-                      </div>
-                      {(assigneeName || task.dueDate) && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          {assigneeName && <span>{assigneeName}</span>}
+                  {!tasksLoading && columnTasks.length === 0 && (
+                    <p className="rounded-md border border-dashed border-line px-3 py-6 text-center text-[11px] text-muted">
+                      No cards in this stage
+                    </p>
+                  )}
+
+                  {columnTasks.map((task) => {
+                    const assigneeName = getAssigneeName(task.assignee);
+                    const overdue = task.dueDate
+                      ? new Date(task.dueDate).getTime() < Date.now()
+                      : false;
+
+                    return (
+                      <button
+                        key={task._id}
+                        type="button"
+                        onClick={() =>
+                          setTaskModal({ task, columnId: column._id })
+                        }
+                        className="group w-full rounded-lg border border-line bg-surface p-2.5 text-left transition-colors hover:border-pine/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine/25"
+                      >
+                        <div className="flex items-start gap-2">
+                          <span
+                            aria-hidden="true"
+                            className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${priorityTone[task.priority]}`}
+                          />
+                          <p className="text-[13px] leading-snug font-medium text-ink">
+                            {task.title}
+                          </p>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          {assigneeName ? (
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pine-tint text-[10px] font-semibold text-pine">
+                                {assigneeName.charAt(0).toUpperCase()}
+                              </span>
+                              <span className="truncate text-[11px] text-ink-soft">
+                                {assigneeName}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-muted">
+                              Unassigned
+                            </span>
+                          )}
+
                           {task.dueDate && (
-                            <span>
-                              Due{" "}
-                              {new Date(task.dueDate).toLocaleDateString()}
+                            <span
+                              className={`tabular shrink-0 text-[11px] ${
+                                overdue ? "text-danger" : "text-muted"
+                              }`}
+                            >
+                              {new Date(task.dueDate).toLocaleDateString(
+                                undefined,
+                                { month: "short", day: "numeric" },
+                              )}
                             </span>
                           )}
                         </div>
-                      )}
+                      </button>
+                    );
+                  })}
+
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTaskModal({ task: null, columnId: column._id })
+                      }
+                      className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-line py-2 text-[12px] font-medium text-muted transition-colors hover:border-pine/40 hover:text-pine"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add task
                     </button>
-                  );
-                })}
+                  )}
+                </div>
 
                 {canManage && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full"
-                    onClick={() =>
-                      setTaskModal({ task: null, columnId: column._id })
-                    }
-                  >
-                    <span className="flex items-center gap-1">
-                      <Plus className="w-3.5 h-3.5" />
-                      Add task
-                    </span>
-                  </Button>
+                  <footer className="flex items-center justify-end gap-0.5 border-t border-line px-2 py-1.5">
+                    <button
+                      type="button"
+                      aria-label={`Rename ${column.title}`}
+                      className="rounded p-1.5 text-muted transition-colors hover:bg-canvas hover:text-ink"
+                      onClick={() => openRenameColumn(column)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${column.title}`}
+                      className="rounded p-1.5 text-muted transition-colors hover:bg-danger-tint hover:text-danger"
+                      onClick={() => setDeleteColumn(column)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </footer>
                 )}
-              </div>
-
-              {canManage && (
-                <footer className="flex items-center justify-between gap-2 border-t border-slate-200 px-3 py-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => openRenameColumn(column)}
-                  >
-                    <span className="flex items-center gap-1">
-                      <Pencil className="w-3.5 h-3.5" />
-                      Rename
-                    </span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDeleteColumn(column)}
-                  >
-                    <span className="flex items-center gap-1 text-red-600">
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Delete
-                    </span>
-                  </Button>
-                </footer>
-              )}
-            </section>
+              </section>
             );
           })}
 
@@ -545,9 +576,9 @@ const BoardDetail = () => {
             <button
               type="button"
               onClick={openCreateColumn}
-              className="flex h-32 w-72 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 text-sm font-medium text-slate-500 transition-colors hover:border-emerald-300 hover:text-emerald-700"
+              className="flex min-h-44 w-[292px] shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line text-[13px] font-medium text-muted transition-colors hover:border-pine/40 hover:text-pine"
             >
-              <Plus className="w-5 h-5" />
+              <Plus className="h-5 w-5" />
               Add column
             </button>
           )}

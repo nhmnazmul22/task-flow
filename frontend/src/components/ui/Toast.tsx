@@ -1,5 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  X,
+} from "lucide-react";
 
 type ToastVariant = "success" | "error" | "info" | "warning";
 
@@ -35,7 +42,7 @@ function getSnapshot() {
 
 function addToast(toast: Omit<ToastType, "id">) {
   const id = crypto.randomUUID();
-  toasts = [...toasts, { ...toast, id }]; // new array ref — required for useSyncExternalStore to detect change
+  toasts = [...toasts, { ...toast, id }]; // new array ref - required for useSyncExternalStore to detect change
   notify();
   return id;
 }
@@ -87,7 +94,8 @@ export const Toaster = ({
 
   return (
     <div
-      className={`fixed z-50 flex flex-col gap-2 ${directionClasses[direction]} ${className}`}
+      aria-live="polite"
+      className={`fixed z-[60] flex flex-col gap-2 ${directionClasses[direction]} ${className}`}
     >
       {currentToasts.map((t) => (
         <Toast
@@ -107,15 +115,19 @@ type ToastItemProps = {
   defaultDuration: number;
 };
 
-const variantStyles: Record<ToastVariant, string> = {
-  success: "bg-emerald-600",
-  error: "bg-red-600",
-  info: "bg-slate-700",
-  warning: "bg-amber-600",
+const variantStyles: Record<
+  ToastVariant,
+  { icon: typeof Info; plate: string }
+> = {
+  success: { icon: CheckCircle2, plate: "bg-pine-tint text-pine" },
+  error: { icon: AlertCircle, plate: "bg-danger-tint text-danger" },
+  info: { icon: Info, plate: "bg-plum-tint text-plum" },
+  warning: { icon: AlertTriangle, plate: "bg-amber-tint text-amber" },
 };
 
 const Toast = ({ toast, onClose, defaultDuration }: ToastItemProps) => {
   const duration = toast.duration ?? defaultDuration;
+  const { icon: Icon, plate } = variantStyles[toast.type];
 
   useEffect(() => {
     if (duration <= 0) return;
@@ -126,31 +138,38 @@ const Toast = ({ toast, onClose, defaultDuration }: ToastItemProps) => {
   return (
     <div
       role="status"
-      className={`min-w-70 max-w-sm rounded-lg p-4 text-white shadow-lg ${variantStyles[toast.type]}`}
+      className="flex w-full min-w-70 max-w-sm animate-pop items-start gap-3 rounded-lg border border-line bg-surface p-3.5 shadow-lift"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-medium">{toast.title}</p>
-          {toast.description && (
-            <p className="text-sm opacity-90">{toast.description}</p>
-          )}
-        </div>
-        <button
-          onClick={() => onClose(toast.id)}
-          className="opacity-70 hover:opacity-100"
-          aria-label="Dismiss"
-        >
-          ✕
-        </button>
+      <span
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${plate}`}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-ink">{toast.title}</p>
+        {toast.description && (
+          <p className="mt-0.5 text-[13px] leading-snug text-muted">
+            {toast.description}
+          </p>
+        )}
+        {toast.actionProps && (
+          <button
+            type="button"
+            onClick={toast.actionProps.onClick}
+            className="mt-1.5 text-[13px] font-semibold text-pine underline-offset-2 hover:underline"
+          >
+            {toast.actionProps.children}
+          </button>
+        )}
       </div>
-      {toast.actionProps && (
-        <button
-          onClick={toast.actionProps.onClick}
-          className="mt-2 text-sm font-semibold underline"
-        >
-          {toast.actionProps.children}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => onClose(toast.id)}
+        className="rounded p-1 text-muted transition-colors hover:bg-canvas hover:text-ink"
+        aria-label="Dismiss"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
 };

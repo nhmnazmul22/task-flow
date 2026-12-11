@@ -15,12 +15,14 @@ const EmptyState = ({
   action,
 }: EmptyStateProps) => {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-        <Icon className="w-6 h-6" />
+    <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-surface px-6 py-14 text-center">
+      <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-canvas text-pine">
+        <Icon className="h-5 w-5" />
       </span>
-      <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>
+      <h3 className="mt-4 text-[15px] font-semibold text-ink">{title}</h3>
+      <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted">
+        {description}
+      </p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

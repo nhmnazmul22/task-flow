@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import {
-  ArrowLeft,
   FolderKanban,
   Pencil,
   Plus,
   Trash2,
   Users,
 } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -125,40 +125,30 @@ const Projects = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <Link
-          to={`/app/workspaces/${workspaceId}`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {workspace?.name ?? "Workspace"}
-        </Link>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Projects</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Group boards and work under a project.
-            </p>
-          </div>
-          {canManage && (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        breadcrumb={{
+          label: workspace?.name ?? "Workspace",
+          to: `/app/workspaces/${workspaceId}`,
+        }}
+        title="Projects"
+        description="Group boards and work under a shared outcome."
+        actions={
+          canManage ? (
             <Button variant="primary" onClick={openCreate}>
-              <span className="flex items-center gap-2">
-                <Plus className="w-4 h-4" />
-                New project
-              </span>
+              <Plus className="h-4 w-4" />
+              New project
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {loading && (
         <div className="grid gap-4 sm:grid-cols-2">
           {[0, 1].map((item) => (
             <div
               key={item}
-              className="h-32 animate-pulse rounded-xl border border-slate-200 bg-white"
+              className="h-36 animate-pulse rounded-xl border border-line bg-surface"
             />
           ))}
         </div>
@@ -186,20 +176,22 @@ const Projects = () => {
       {!loading && !error && projects.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           {projects.map((project) => (
-            <div
+            <article
               key={project._id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5"
+              className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
-                    <FolderKanban className="w-5 h-5" />
+              <div className="flex items-start justify-between gap-3 px-4 pt-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-pine">
+                    <FolderKanban className="h-4 w-4" />
                   </span>
-                  <div>
-                    <p className="font-semibold text-slate-900">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink">
                       {project.name}
                     </p>
-                    <p className="text-xs text-slate-500">/{project.slug}</p>
+                    <p className="truncate text-xs text-muted">
+                      /{project.slug}
+                    </p>
                   </div>
                 </div>
                 {project.isActive === false && (
@@ -207,43 +199,38 @@ const Projects = () => {
                 )}
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-line px-3 py-2">
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
                   onClick={() => setMembersProject(project)}
                 >
-                  <span className="flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5" />
-                    Members
-                  </span>
+                  <Users className="h-3.5 w-3.5" />
+                  Members
                 </Button>
                 {canManage && (
                   <>
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="sm"
                       onClick={() => openEdit(project)}
                     >
-                      <span className="flex items-center gap-1">
-                        <Pencil className="w-3.5 h-3.5" />
-                        Edit
-                      </span>
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
                     </Button>
                     <Button
-                      variant="danger"
+                      variant="ghost"
                       size="sm"
+                      className="ml-auto text-danger hover:bg-danger-tint hover:text-danger"
                       onClick={() => setDeleteTarget(project)}
                     >
-                      <span className="flex items-center gap-1">
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Delete
-                      </span>
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
                     </Button>
                   </>
                 )}
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
@@ -305,7 +292,7 @@ const Projects = () => {
             error={errors.slug}
             required
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Use lowercase letters, numbers, and hyphens.
           </p>
         </form>

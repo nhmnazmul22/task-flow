@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
-  ArrowLeft,
+  ArrowUpRight,
   Building2,
   FolderKanban,
   KanbanSquare,
@@ -9,6 +9,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -112,15 +113,15 @@ const WorkspaceOverview = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl">
-        <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />
+      <div className="mx-auto max-w-5xl">
+        <div className="h-44 animate-pulse rounded-xl border border-line bg-surface" />
       </div>
     );
   }
 
   if (error || !workspace) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-5xl">
         <ErrorState
           message={error ?? "Workspace not found"}
           status={errorStatus}
@@ -128,9 +129,8 @@ const WorkspaceOverview = () => {
           action={
             <Link
               to="/app/workspaces"
-              className="inline-flex items-center gap-2 text-sm font-medium text-red-700 hover:underline"
+              className="inline-flex items-center gap-2 text-sm font-medium text-pine hover:underline"
             >
-              <ArrowLeft className="w-4 h-4" />
               Back to workspaces
             </Link>
           }
@@ -139,114 +139,105 @@ const WorkspaceOverview = () => {
     );
   }
 
+  const destinations = [
+    {
+      to: `/app/workspaces/${workspace._id}/members`,
+      label: "Members",
+      description: "People, roles, and invitations for this workspace.",
+      icon: Users,
+    },
+    {
+      to: `/app/workspaces/${workspace._id}/projects`,
+      label: "Projects",
+      description: "Group related boards under a shared outcome.",
+      icon: FolderKanban,
+    },
+    {
+      to: `/app/workspaces/${workspace._id}/boards`,
+      label: "Boards",
+      description: "Move tasks through backlog, delivery, and QA.",
+      icon: KanbanSquare,
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <Link
-          to="/app/workspaces"
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Workspaces
-        </Link>
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        breadcrumb={{ label: "Workspaces", to: "/app/workspaces" }}
+        title={workspace.name}
+        description={`Workspace /${workspace.slug}`}
+        meta={canManage ? <Badge variant="success">Owner</Badge> : undefined}
+        actions={
+          <>
+            <Button variant="secondary" onClick={openEdit}>
+              <Pencil className="h-4 w-4" />
+              Edit
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-danger hover:bg-danger-tint hover:text-danger"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete
+            </Button>
+          </>
+        }
+      />
 
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <Building2 className="w-6 h-6" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-slate-900">
-                  {workspace.name}
-                </h1>
-                {canManage && <Badge variant="success">Owner</Badge>}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {destinations.map((destination) => {
+          const Icon = destination.icon;
+          return (
+            <Link
+              key={destination.to}
+              to={destination.to}
+              className="group flex flex-col rounded-xl border border-line bg-surface p-4 transition-colors hover:border-pine/30 hover:bg-pine-tint/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-canvas text-pine">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-muted transition-colors group-hover:text-pine" />
               </div>
-              <p className="text-sm text-slate-500">/{workspace.slug}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              to={`/app/workspaces/${workspace._id}/members`}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-            >
-              <Users className="w-4 h-4" />
-              Members
+              <p className="mt-4 text-sm font-semibold text-ink">
+                {destination.label}
+              </p>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                {destination.description}
+              </p>
             </Link>
-            <Link
-              to={`/app/workspaces/${workspace._id}/projects`}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-            >
-              <FolderKanban className="w-4 h-4" />
-              Projects
-            </Link>
-            <Link
-              to={`/app/workspaces/${workspace._id}/boards`}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
-            >
-              <KanbanSquare className="w-4 h-4" />
-              Boards
-            </Link>
-            {canManage && (
-              <>
-                <Button variant="secondary" onClick={openEdit}>
-                  <span className="flex items-center gap-2">
-                    <Pencil className="w-4 h-4" />
-                    Edit
-                  </span>
-                </Button>
-                <Button variant="danger" onClick={() => setDeleteOpen(true)}>
-                  <span className="flex items-center gap-2">
-                    <Trash2 className="w-4 h-4" />
-                    Delete
-                  </span>
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+          );
+        })}
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Workspace details
-        </h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">
-              Name
-            </dt>
-            <dd className="mt-1 text-sm font-medium text-slate-800">
-              {workspace.name}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">
-              Slug
-            </dt>
-            <dd className="mt-1 text-sm font-medium text-slate-800">
-              {workspace.slug}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">
-              Owner
-            </dt>
-            <dd className="mt-1 text-sm font-medium text-slate-800">
-              {canManage ? "You" : getWorkspaceOwnerLabel(workspace.owner)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">
-              Created
-            </dt>
-            <dd className="mt-1 text-sm font-medium text-slate-800">
-              {workspace.createdAt
+      <section className="mt-6 overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="flex items-center gap-2 border-b border-line px-5 py-4">
+          <Building2 className="h-4 w-4 text-muted" />
+          <h2 className="text-sm font-semibold text-ink">Workspace details</h2>
+        </div>
+        <dl className="grid gap-px bg-line sm:grid-cols-2">
+          {[
+            { label: "Name", value: workspace.name },
+            { label: "Slug", value: `/${workspace.slug}` },
+            {
+              label: "Owner",
+              value: canManage ? "You" : getWorkspaceOwnerLabel(workspace.owner),
+            },
+            {
+              label: "Created",
+              value: workspace.createdAt
                 ? new Date(workspace.createdAt).toLocaleDateString()
-                : "—"}
-            </dd>
-          </div>
+                : "Not recorded",
+            },
+          ].map((item) => (
+            <div key={item.label} className="bg-surface px-5 py-4">
+              <dt className="text-xs text-muted">{item.label}</dt>
+              <dd className="mt-1 truncate text-sm font-medium text-ink">
+                {item.value}
+              </dd>
+            </div>
+          ))}
         </dl>
       </section>
 

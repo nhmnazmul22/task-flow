@@ -1,4 +1,7 @@
 import { useNavigate } from "react-router";
+import { LogOut, ShieldCheck } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,94 +23,134 @@ const Settings = () => {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Manage your profile and security.
-        </p>
-      </div>
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        title="Settings"
+        description="Your profile, password, and the current browser session."
+      />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">Profile</h2>
-        <div className="mt-4 flex items-center gap-4">
-          {avatar ? (
-            <img
-              src={avatar}
-              alt={user?.fullName ?? "Profile"}
-              className="w-14 h-14 rounded-full object-cover"
-            />
-          ) : (
-            <span className="w-14 h-14 rounded-full bg-slate-200 flex items-center justify-center text-lg font-semibold text-slate-600">
-              {initial}
-            </span>
-          )}
-          <div>
-            <p className="font-medium text-slate-900">{user?.fullName}</p>
-            <p className="text-sm text-slate-500">{user?.email}</p>
-          </div>
+      <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="space-y-6">
+          <section className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="border-b border-line px-5 py-4">
+              <h2 className="text-sm font-semibold text-ink">Profile</h2>
+            </div>
+            <div className="px-5 py-5">
+              <div className="flex items-center gap-4">
+                {avatar ? (
+                  <img
+                    src={avatar}
+                    alt={user?.fullName ?? "Profile"}
+                    className="h-14 w-14 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-pine-tint text-lg font-semibold text-pine">
+                    {initial}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-medium text-ink">
+                    {user?.fullName}
+                  </p>
+                  <p className="truncate text-[13px] text-muted">
+                    {user?.email}
+                  </p>
+                </div>
+              </div>
+
+              <dl className="mt-5 space-y-3 border-t border-line pt-4 text-[13px]">
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-muted">Account role</dt>
+                  <dd className="font-medium capitalize text-ink">
+                    {user?.role}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-muted">Email status</dt>
+                  <dd>
+                    <Badge
+                      variant={user?.isVerified ? "success" : "warning"}
+                      dot
+                    >
+                      {user?.isVerified ? "Verified" : "Not verified"}
+                    </Badge>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-xl border border-line bg-surface">
+            <div className="border-b border-line px-5 py-4">
+              <h2 className="text-sm font-semibold text-ink">Session</h2>
+            </div>
+            <div className="px-5 py-5">
+              <p className="flex items-center gap-2 text-[13px] font-medium text-ink">
+                <ShieldCheck className="h-4 w-4 text-pine" />
+                Signed in on this browser
+              </p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                Signing out clears the secure session cookie for this device.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                className="mt-4"
+                onClick={handleLogout}
+              >
+                <LogOut className="h-4 w-4" />
+                Sign out
+              </Button>
+            </div>
+          </section>
         </div>
-      </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">
-          Change password
-        </h2>
-        <form
-          onSubmit={handleSubmit}
-          className="mt-4 max-w-md space-y-1"
-          noValidate
-        >
-          <Input
-            id="oldPassword"
-            label="Current password"
-            type="password"
-            autoComplete="current-password"
-            value={form.oldPassword}
-            onChange={(e) => setField("oldPassword", e.target.value)}
-            error={errors.oldPassword}
-            required
-          />
-          <Input
-            id="newPassword"
-            label="New password"
-            type="password"
-            autoComplete="new-password"
-            value={form.newPassword}
-            onChange={(e) => setField("newPassword", e.target.value)}
-            error={errors.newPassword}
-            required
-          />
-          <Input
-            id="confirmNewPassword"
-            label="Confirm new password"
-            type="password"
-            autoComplete="new-password"
-            value={form.confirmNewPassword}
-            onChange={(e) => setField("confirmNewPassword", e.target.value)}
-            error={errors.confirmNewPassword}
-            required
-          />
-          <Button type="submit" variant="primary" disabled={loading}>
-            {loading ? "Updating..." : "Update password"}
-          </Button>
-        </form>
-      </section>
-
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">Session</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Sign out of this browser.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-4"
-          onClick={handleLogout}
-        >
-          Sign out
-        </Button>
-      </section>
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="border-b border-line px-5 py-4">
+            <h2 className="text-sm font-semibold text-ink">Change password</h2>
+            <p className="mt-1 text-[13px] text-muted">
+              Use at least 8 characters. You stay signed in after the change.
+            </p>
+          </div>
+          <form onSubmit={handleSubmit} className="px-5 py-5" noValidate>
+            <Input
+              id="oldPassword"
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              value={form.oldPassword}
+              onChange={(e) => setField("oldPassword", e.target.value)}
+              error={errors.oldPassword}
+              required
+            />
+            <Input
+              id="newPassword"
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              value={form.newPassword}
+              onChange={(e) => setField("newPassword", e.target.value)}
+              error={errors.newPassword}
+              required
+            />
+            <Input
+              id="confirmNewPassword"
+              label="Confirm new password"
+              type="password"
+              autoComplete="new-password"
+              value={form.confirmNewPassword}
+              onChange={(e) => setField("confirmNewPassword", e.target.value)}
+              error={errors.confirmNewPassword}
+              required
+            />
+            <div className="mt-2 flex justify-end">
+              <Button type="submit" variant="primary" disabled={loading}>
+                {loading ? "Updating..." : "Update password"}
+              </Button>
+            </div>
+          </form>
+        </section>
+      </div>
     </div>
   );
 };

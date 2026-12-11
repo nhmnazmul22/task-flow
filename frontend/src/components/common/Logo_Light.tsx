@@ -1,52 +1,21 @@
-import { motion } from "motion/react";
 import { Link } from "react-router";
+import BrandMark from "@/components/common/BrandMark";
 
-type LogoListProps = {
-  isAnimated?: boolean;
+type LogoLightProps = {
+  showTagline?: boolean;
 };
 
-const Logo_Light = ({ isAnimated = true }: LogoListProps) => {
+/** Wordmark for light surfaces: public navigation and the app rail. */
+const Logo_Light = ({ showTagline = true }: LogoLightProps) => {
   return (
-    <Link to={'/'} >
-      <div className="flex items-center gap-2">
-        <motion.div
-          className="w-10 h-10 rounded-xl bg-emerald-600 backdrop-blur-lg flex items-center justify-center
-      border border-emerald-600/50 shadow-lg shadow-emerald-600/20"
-          animate={
-            isAnimated
-              ? {
-                  x: [0, 2, 0, -2, 0],
-                  transition: {
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "linear",
-                  },
-                }
-              : undefined
-          }
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="white"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 2L2 7l10 5 10-5-10-5z" />
-            <path d="M2 17l10 5 10-5" />
-            <path d="M2 12l10 5 10-5" />
-          </svg>
-        </motion.div>
-        <div>
-          <p className="text-black font-semibold text-lg tracking-tight">
-            TaskFlow
-          </p>
-          <p className="text-gray-500 text-xs">Manage tasks that matter</p>
-        </div>
-      </div>
+    <Link to="/" className="inline-flex items-center gap-2.5">
+      <BrandMark tone="light" />
+      <span className="flex flex-col leading-none">
+        <span className="font-display text-[22px] text-ink">TaskFlow</span>
+        {showTagline && (
+          <span className="mt-1 text-[11px] text-muted">Work, in flow</span>
+        )}
+      </span>
     </Link>
   );
 };

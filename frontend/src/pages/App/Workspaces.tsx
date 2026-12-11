@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { Building2, Plus } from "lucide-react";
+import { ArrowUpRight, Building2, Plus } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -66,29 +67,28 @@ const Workspaces = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Workspaces</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Create a workspace to organize your team and projects.
-          </p>
-        </div>
-        <Button variant="primary" onClick={openCreate}>
-          <span className="flex items-center gap-2">
-            <Plus className="w-4 h-4" />
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        title="Workspaces"
+        description="Each workspace keeps its people, projects, and boards together under one boundary."
+        actions={
+          <Button variant="primary" onClick={openCreate}>
+            <Plus className="h-4 w-4" />
             New workspace
-          </span>
-        </Button>
-      </div>
+          </Button>
+        }
+      />
 
       {loading && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[0, 1].map((item) => (
-            <div
-              key={item}
-              className="h-32 animate-pulse rounded-xl border border-slate-200 bg-white"
-            />
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="flex items-center gap-3 px-5 py-4">
+              <div className="h-9 w-9 animate-pulse rounded-md bg-canvas" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-40 animate-pulse rounded bg-canvas" />
+                <div className="h-3 w-24 animate-pulse rounded bg-canvas" />
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -111,32 +111,44 @@ const Workspaces = () => {
       )}
 
       {!loading && !error && workspaces.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {workspaces.map((workspace) => (
-            <Link
-              key={workspace._id}
-              to={`/app/workspaces/${workspace._id}`}
-              className="group rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-emerald-300"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                    <Building2 className="w-5 h-5" />
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+            <h2 className="text-[13px] font-medium text-ink-soft">
+              {workspaces.length} workspace{workspaces.length === 1 ? "" : "s"}
+            </h2>
+            <span className="tabular text-xs text-muted">
+              {workspaces.filter((item) => isWorkspaceOwner(item, user?._id)).length}{" "}
+              owned by you
+            </span>
+          </div>
+
+          <ul className="divide-y divide-line">
+            {workspaces.map((workspace) => (
+              <li key={workspace._id}>
+                <Link
+                  to={`/app/workspaces/${workspace._id}`}
+                  className="group flex items-center gap-3 px-5 py-4 transition-colors hover:bg-canvas"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-pine">
+                    <Building2 className="h-4 w-4" />
                   </span>
-                  <div>
-                    <p className="font-semibold text-slate-900 group-hover:text-emerald-700">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-ink">
                       {workspace.name}
                     </p>
-                    <p className="text-xs text-slate-500">/{workspace.slug}</p>
+                    <p className="truncate text-xs text-muted">
+                      /{workspace.slug}
+                    </p>
                   </div>
-                </div>
-                {isWorkspaceOwner(workspace, user?._id) && (
-                  <Badge variant="success">Owner</Badge>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
+                  {isWorkspaceOwner(workspace, user?._id) && (
+                    <Badge variant="success">Owner</Badge>
+                  )}
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-muted transition-colors group-hover:text-pine" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <Modal
@@ -200,7 +212,7 @@ const Workspaces = () => {
             }}
             error={errors.slug}
           />
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Leave the slug empty to generate it from the name.
           </p>
         </form>
