@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import {
+  Building2,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -20,6 +21,7 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { to: "/app", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/app/workspaces", label: "Workspaces", icon: Building2, end: false },
   { to: "/app/settings", label: "Settings", icon: Settings, end: false },
 ];
 
@@ -85,10 +87,10 @@ const AppLayout = () => {
 
         <div className="mt-6 rounded-lg border border-dashed border-slate-300 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Workspaces
+            Tip
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            Workspace management is coming next.
+            Open a workspace to manage its team and projects.
           </p>
         </div>
       </nav>

@@ -14,9 +14,8 @@ import {
   loginSchema,
   resetPasswordSchema,
   signupSchema,
-  toFieldErrors,
-  type FieldErrors,
 } from "@/lib/authValidation";
+import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { authService } from "@/services/auth.service";
 import { ApiError } from "@/types/api";
 

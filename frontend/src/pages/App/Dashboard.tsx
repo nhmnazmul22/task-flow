@@ -59,6 +59,12 @@ const Dashboard = () => {
           <h2 className="text-sm font-semibold text-slate-900">Quick links</h2>
           <div className="mt-4 space-y-2">
             <Link
+              to="/app/workspaces"
+              className="block rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 transition-colors"
+            >
+              Browse your workspaces
+            </Link>
+            <Link
               to="/app/settings"
               className="block rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 transition-colors"
             >

@@ -11,6 +11,8 @@ import VerifyEmail from "@/pages/Auth/VerifyEmail";
 import ForgotPassword from "@/pages/Auth/ForgotPassword";
 import ResetPassword from "@/pages/Auth/ResetPassword";
 import Dashboard from "@/pages/App/Dashboard";
+import Workspaces from "@/pages/App/Workspaces";
+import WorkspaceOverview from "@/pages/App/WorkspaceOverview";
 import Settings from "@/pages/App/Settings";
 import NotFound from "@/pages/NotFound";
 
@@ -63,6 +65,14 @@ const router = createBrowserRouter([
           {
             path: "/app",
             Component: Dashboard,
+          },
+          {
+            path: "/app/workspaces",
+            Component: Workspaces,
+          },
+          {
+            path: "/app/workspaces/:workspaceId",
+            Component: WorkspaceOverview,
           },
           {
             path: "/app/settings",
