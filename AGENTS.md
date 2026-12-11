@@ -6,6 +6,8 @@ Task Flow is a multi-tenant task management system that helps teams organize tas
 
 ## VERY IMPORTANT
 
+- Inspect only the code, files, and modules directly related to the requested feature before making any changes.
+- Explore the entire codebase only when the user explicitly requests a full codebase exploration.
 - Be simple, Approach task in a simple, Incremental way.
 - Work incremental ALWAYS, Small, simple steps. Validate and check increment before moving on.
 - Use LATEST apis and packages as of NOW.
