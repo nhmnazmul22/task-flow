@@ -39,9 +39,7 @@ const Modal = ({ open, title, children, footer, onClose }: ModalProps) => {
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const getFocusable = () =>
-      Array.from(
-        dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((element) => element.offsetParent !== null);
+      Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
 
     const firstFocusable = getFocusable()[0];
     if (firstFocusable) {
