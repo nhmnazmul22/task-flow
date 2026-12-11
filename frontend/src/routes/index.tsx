@@ -108,6 +108,10 @@ const router = createBrowserRouter([
             path: "/app/settings",
             Component: Settings,
           },
+          {
+            path: "/app/settings/profile",
+            Component: Settings,
+          },
         ],
       },
     ],
