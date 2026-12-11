@@ -1,5 +1,5 @@
 import { TokenEnum, type IToken } from "@/types/auth.js";
-import mongoose, { Model, Schema } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
 const TokenSchema = new Schema<IToken>(
   {

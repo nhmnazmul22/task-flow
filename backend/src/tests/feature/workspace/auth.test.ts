@@ -1,4 +1,3 @@
-import { getAuth } from "@/tests/helpers/auth.js";
 import request from "supertest";
 import app from "@/app.js";
 import mongoose from "mongoose";
@@ -24,8 +23,7 @@ describe("Workspace authentication features testing", () => {
   it.each(protectedRoutes)(
     "$method $url returns 401 without auth cookie",
     async ({ method, url }) => {
-      const response = await request(app)
-        [method](url)
+      const response = await request(app)[method](url)
         .set("content-type", "application/json")
         .send();
 

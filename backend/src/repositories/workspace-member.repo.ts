@@ -4,13 +4,13 @@ import type {
   WorkspaceMemberType,
 } from "@/types/workspace.js";
 import type { ClientSession } from "mongoose";
-import type { updateWorkspaceMemberPayloadType, updateMemberProfilePayloadType, disableMemberPayloadType } from "@/validations/workspace-member.validation.js";
+import type { updateWorkspaceMemberPayloadType, updateMemberProfilePayloadType } from "@/validations/workspace-member.validation.js";
 
 export const createWorkspaceMember = async (
   data: WorkspaceMemberType,
   session?: ClientSession,
 ): Promise<WorkspaceMemberDocument | null> => {
-  let workspaceMember: WorkspaceMemberDocument | null = null;
+  let workspaceMember: WorkspaceMemberDocument | null;
 
   if (session) {
     const [newWorkspaceMember] = await WorkspaceMemberModel.create([data], {

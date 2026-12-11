@@ -12,7 +12,7 @@ export const verifyToken = <T extends object>(token: string) => {
   try {
     const decoded = jwt.verify(token, appConfig.JWT.SECRET_KEY) as T;
     return decoded;
-  } catch (error) {
+  } catch {
     return null;
   }
 };

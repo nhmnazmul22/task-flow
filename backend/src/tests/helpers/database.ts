@@ -14,12 +14,13 @@ export const disconnectDB = async () => {
     if (mongoose.connection.readyState === 1) {
       await mongoose.connection.dropDatabase();
     }
-  } catch (err) {
+  } catch {
+    // Ignore drop failures so the connection can still be closed.
   }
 
   try {
     await mongoose.connection.close(true);
-  } catch (err) {
+  } catch {
     await mongoose.disconnect();
   }
 

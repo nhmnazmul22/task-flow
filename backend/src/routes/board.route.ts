@@ -7,6 +7,7 @@ import {
     workspaceMemberOnlyMiddleware,
 } from "@/middlewares/rbac.middleware.js";
 import boardColumnRouter from "@/routes/board-column.route.js";
+import taskRouter from "@/routes/task.route.js";
 
 const boardRouter = Router();
 
@@ -43,5 +44,6 @@ boardRouter.delete(
 );
 
 boardRouter.use("/:id/boards/:boardId/columns", boardColumnRouter);
+boardRouter.use("/:id/boards/:boardId/tasks", taskRouter);
 
 export default boardRouter;

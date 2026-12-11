@@ -15,38 +15,7 @@ export const workspaceOwnerOrAdminMiddleware = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const workspaceId = req.params.id ?? req.body?.workspaceId;
-
-  if (!workspaceId) {
-    throw new AppError(ResponseStatus.BAD_REQUEST, "Workspace id is required");
-  }
-
-  const userId = req.authInfo?.userId;
-
-  if (!userId) {
-    throw new AppError(ResponseStatus.UNAUTHORIZED, "User not authenticated");
-  }
-
-  // Check if workspace exists first
-  const workspace = await WorkspaceRepo.findWorkspaceByQuery({
-    _id: workspaceId,
-  });
-
-  if (!workspace) {
-    throw new AppError(ResponseStatus.NOT_FOUND, "Workspace not found");
-  }
-
-  const member = await WorkspaceMemberRepo.findWorkspaceMemberByQuery({
-    workspaceId,
-    userId,
-  });
-
-  if (!member) {
-    throw new AppError(
-      ResponseStatus.FORBIDDEN,
-      "User is not a member of this workspace",
-    );
-  }
+  const member = await loadWorkspaceMember(req);
 
   if (!allowedRoles.includes(member.role as WorkspaceMemberRoleEnum)) {
     throw new AppError(
@@ -55,13 +24,6 @@ export const workspaceOwnerOrAdminMiddleware = async (
     );
   }
 
-  req.workspaceMember = {
-    _id: member._id.toString(),
-    workspaceId: member.workspaceId.toString(),
-    userId: member.userId.toString(),
-    role: member.role,
-    tenant: member.tenant?.toString() ?? "",
-  } as const;
   next();
 };
 
@@ -225,59 +187,21 @@ export const projectManagerOrOwnerAdminMiddleware = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const workspaceId = req.params.id as string;
+  const member = await loadWorkspaceMember(req);
 
-  if (!workspaceId) {
-    throw new AppError(ResponseStatus.BAD_REQUEST, "Workspace id is required");
-  }
-
-  const userId = req.authInfo?.userId;
-
-  if (!userId) {
-    throw new AppError(ResponseStatus.UNAUTHORIZED, "User not authenticated");
-  }
-
-  // Check if workspace exists first
-  const workspace = await WorkspaceRepo.findWorkspaceByQuery({
-    _id: workspaceId,
-  });
-
-  if (!workspace) {
-    throw new AppError(ResponseStatus.NOT_FOUND, "Workspace not found");
-  }
-
-  const member = await WorkspaceMemberRepo.findWorkspaceMemberByQuery({
-    workspaceId,
-    userId,
-  });
-
-  if (!member) {
-    throw new AppError(
-      ResponseStatus.FORBIDDEN,
-      "User is not a member of this workspace",
-    );
-  }
-
-  const allowedRoles = [
+  const projectRoles = [
     WorkspaceMemberRoleEnum.OWNER,
     WorkspaceMemberRoleEnum.ADMIN,
-    "project_manager",
-  ] as [string, ...string[]];
+    WorkspaceMemberRoleEnum.PROJECT_MANAGER,
+  ];
 
-  if (!allowedRoles.includes(member.role as WorkspaceMemberRoleEnum)) {
+  if (!projectRoles.includes(member.role)) {
     throw new AppError(
       ResponseStatus.FORBIDDEN,
       "Only workspace owner, admin, or project manager can perform this action",
     );
   }
 
-  req.workspaceMember = {
-    _id: member._id.toString(),
-    workspaceId: member.workspaceId.toString(),
-    userId: member.userId.toString(),
-    role: member.role,
-    tenant: member.tenant?.toString() ?? "",
-  } as const;
   next();
 };
 

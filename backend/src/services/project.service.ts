@@ -4,9 +4,6 @@ import * as WorkspaceMemberRepo from "@/repositories/workspace-member.repo.js";
 import {AppError} from "@/errors/appError.js";
 import ResponseStatus from "@/config/status.js";
 import type {Request} from "express";
-import type {createProjectPayloadType, updateProjectPayloadType} from "@/validations/project.validation.js";
-import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
-import {ProjectMemberRoleEnum} from "@/types/project.js";
 
 const findWorkspaceOrThrow = async (workspaceId?: string) => {
     if (!workspaceId) {
@@ -181,12 +178,11 @@ export const updateProject = async (req: Request) => {
     const projectId = req.params.projectId as string;
     const payload = req.body;
 
-    const project = await findProjectOrThrow(projectId);
+    await findProjectOrThrow(projectId);
 
     checkProjectOwnerOrAdminPermission(req);
 
     const updatedProject = await ProjectRepo.updateProject(projectId, payload);
-
     if (!updatedProject) {
         throw new AppError(ResponseStatus.NOT_FOUND, "Project not found");
     }
@@ -197,7 +193,7 @@ export const updateProject = async (req: Request) => {
 export const deleteProject = async (req: Request) => {
     const projectId = req.params.projectId as string;
 
-    const project = await findProjectOrThrow(projectId);
+    await findProjectOrThrow(projectId);
 
     checkProjectOwnerOrAdminPermission(req);
 

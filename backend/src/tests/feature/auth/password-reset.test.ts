@@ -33,7 +33,7 @@ describe("Password Reset", () => {
     });
 
     it("should send password reset mail for logged-in user", async () => {
-      const { userData, cookies } = await createAuthenticatedUser();
+      const { cookies } = await createAuthenticatedUser();
       const cookie = extractCookie(cookies, "authToken");
 
       const response = await request(app)

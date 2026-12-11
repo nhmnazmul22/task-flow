@@ -26,7 +26,7 @@ import {createNewTenant} from "@/services/tenant.service.js";
 
 export const register = async (payload: registerDataType) => {
     const session = await mongoose.startSession();
-    let uploadedFiles: string[] = [];
+    const uploadedFiles: string[] = [];
 
     try {
         let avatarUrl = "";

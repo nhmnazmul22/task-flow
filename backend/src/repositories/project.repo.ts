@@ -11,7 +11,7 @@ export const createProject = async (
     data: ProjectType,
     session?: ClientSession,
 ): Promise<ProjectDocument | null> => {
-    let project: ProjectDocument | null = null;
+    let project: ProjectDocument | null;
 
     if (session) {
         const [newProject] = await ProjectModel.create([data], {session});

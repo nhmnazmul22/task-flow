@@ -4,7 +4,6 @@ import {
   createAuthenticatedUser,
   extractCookie,
 } from "@/tests/helpers/auth.js";
-import { generateToken } from "@/lib/jwtToken.js";
 import request from "supertest";
 
 describe("GET /auth/me", () => {

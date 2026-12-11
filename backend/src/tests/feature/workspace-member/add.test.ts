@@ -6,7 +6,6 @@ import ResponseStatus from "@/config/status.js";
 import { createUser } from "@/tests/factory/auth.factory.js";
 import { createNewWorkspace } from "@/tests/factory/workspace.factory.js";
 import {
-  createNewWorkspaceMember,
   findWorkspaceMemberByQuery,
 } from "@/tests/factory/workspaceMember.factory.js";
 import { WorkspaceMemberRoleEnum } from "@/types/workspace.js";

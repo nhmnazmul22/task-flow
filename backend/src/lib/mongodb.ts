@@ -6,7 +6,7 @@ type Cached = {
   promise: Promise<typeof mongoose> | null;
 };
 
-let cached: Cached = {
+const cached: Cached = {
   conn: null,
   promise: null,
 };

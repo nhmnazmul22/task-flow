@@ -12,7 +12,7 @@ export const createWorkspace = async (
     data: WorkspaceType,
     session?: ClientSession,
 ): Promise<WorkspaceDocument | null> => {
-    let workspace: WorkspaceDocument | null = null;
+    let workspace: WorkspaceDocument | null;
 
     if (session) {
         const [newWorkspace] = await WorkspaceModel.create([data], {session});

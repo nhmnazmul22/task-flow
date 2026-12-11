@@ -1,15 +1,11 @@
 import {getAuth} from "@/tests/helpers/auth.js";
 import request from "supertest";
 import app from "@/app.js";
-import mongoose from "mongoose";
 import ResponseStatus from "@/config/status.js";
-import {createUser, findUserByQuery} from "@/tests/factory/auth.factory.js";
+import {createUser} from "@/tests/factory/auth.factory.js";
 import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
 import {createNewWorkspaceMember, findWorkspaceMemberByQuery} from "@/tests/factory/workspaceMember.factory.js";
 import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
-import TokenModel from "@/models/token.model.js";
-import {TokenEnum} from "@/types/auth.js";
-import {generateHashToken} from "@/utils/token.js";
 import UserModel from "@/models/users.model.js";
 
 async function createUserInTenantAndVerify(tenantId: string, overrides: {email?: string; fullName?: string; password?: string} = {}): Promise<{user: any; authCookie: string}> {
@@ -81,7 +77,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("admin can add a member to workspace", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -116,7 +112,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("regular member cannot add a member (forbidden)", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -149,7 +145,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("project_manager cannot add a member (forbidden)", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -182,7 +178,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("quality_assurance cannot add a member (forbidden)", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -215,7 +211,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("developer cannot add a member (forbidden)", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -296,7 +292,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("admin can update a workspace member role", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -324,7 +320,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("regular member cannot update a workspace member role (forbidden)", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -399,7 +395,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("admin can remove a workspace member", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,
@@ -431,7 +427,7 @@ describe("Workspace RBAC (Role-Based Access Control) features testing", () => {
     });
 
     it("regular member cannot remove a workspace member (forbidden)", async () => {
-      const {authCookies, userInfo} = await getAuth();
+      const {userInfo} = await getAuth();
       const workspace = await createNewWorkspace({
         owner: userInfo._id.toString(),
         tenant: userInfo.tenantId as string,

@@ -52,6 +52,28 @@ export const deleteColumnsByBoard = async (boardId: string): Promise<void> => {
     await BoardColumnModel.deleteMany({boardId, tenant: getTenantId()});
 };
 
+export const addCardToColumn = async (
+    columnId: string,
+    cardId: string,
+): Promise<BoardColumnDocument | null> => {
+    return await BoardColumnModel.findByIdAndUpdate(
+        columnId,
+        {$addToSet: {cards: cardId}},
+        {returnDocument: "after"},
+    ).exec();
+};
+
+export const removeCardFromColumn = async (
+    columnId: string,
+    cardId: string,
+): Promise<BoardColumnDocument | null> => {
+    return await BoardColumnModel.findByIdAndUpdate(
+        columnId,
+        {$pull: {cards: cardId}},
+        {returnDocument: "after"},
+    ).exec();
+};
+
 export const reorderColumns = async (
     boardId: string,
     columnIds: string[],

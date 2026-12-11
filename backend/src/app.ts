@@ -1,5 +1,5 @@
 import express, {type Express} from "express";
-import {authRouter, workspaceRouter, projectRouter, boardRouter} from "@/routes/index.js";
+import {authRouter, workspaceRouter, projectRouter, boardRouter, invitationRouter} from "@/routes/index.js";
 import {errorHandler} from "@/middlewares/error.middleware.js";
 import cookieParser from "cookie-parser";
 import authMiddleware from "@/middlewares/auth.middleware.js";
@@ -26,6 +26,7 @@ app.use(
     workspaceRouter,
     projectRouter,
     boardRouter,
+    invitationRouter,
 );
 
 /**
