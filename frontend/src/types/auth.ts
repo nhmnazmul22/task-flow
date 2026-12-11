@@ -1,10 +1,37 @@
-import { z } from "zod";
+export type UserRole = "admin" | "user";
 
-export const registerSchema = z.object({
-  avatar: z.string("avatar must be a valid string.").optional(),
-  name: z.string().min(1, "Name is required."),
-  email: z.email("Please provide a valid email address."),
-  password: z.string().min(8, "Password must be grater than 8 character"),
-});
+export type User = {
+  _id: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  tenantId?: string;
+  avatarUrl?: string;
+  isVerified: boolean;
+  verifiedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+};
 
-export type registerDataType = z.infer<typeof registerSchema>;
+export type LoginPayload = {
+  email: string;
+  password: string;
+};
+
+export type RegisterPayload = {
+  fullName: string;
+  email: string;
+  password: string;
+  avatar?: File | null;
+};
+
+export type ChangePasswordPayload = {
+  oldPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
+};
+
+export type ResetPasswordPayload = {
+  newPassword: string;
+  confirmNewPassword: string;
+};

@@ -2,9 +2,10 @@ import type { InputHTMLAttributes } from "react";
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  error?: string;
 };
 
-const Input = ({ label, id, className = "", ...props }: InputProps) => {
+const Input = ({ label, id, error, className = "", ...props }: InputProps) => {
   return (
     <div className="mb-4">
       <label
@@ -15,10 +16,21 @@ const Input = ({ label, id, className = "", ...props }: InputProps) => {
       </label>
       <input
         id={id}
-        className={`w-full px-4 py-2.5 border border-gray-300 rounded-lg text-gray-800 transition-all duration-200
-                focus:outline-none focus:ring-2 focus:ring-emerald-400 ${className}`}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`w-full px-4 py-2.5 border rounded-lg text-gray-800 transition-all duration-200
+                focus:outline-none focus:ring-2 ${
+                  error
+                    ? "border-red-400 focus:ring-red-400"
+                    : "border-gray-300 focus:ring-emerald-400"
+                } ${className}`}
         {...props}
       />
+      {error && (
+        <p id={`${id}-error`} className="mt-1 text-xs text-red-500">
+          {error}
+        </p>
+      )}
     </div>
   );
 };

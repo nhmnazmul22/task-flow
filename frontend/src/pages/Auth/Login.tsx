@@ -1,11 +1,10 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import Button from "@/components/ui/Button.tsx";
 import Input from "@/components/ui/Input.tsx";
+import { useLoginForm } from "@/pages/Auth/useAuthForms";
 
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const { form, errors, loading, setField, handleSubmit } = useLoginForm();
 
   return (
     <div className="auth-slide-up">
@@ -14,19 +13,16 @@ const Login = () => {
         <p className="text-gray-500 text-sm">Sign in to continue to TaskFlow</p>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-        }}
-        className="space-y-1"
-      >
+      <form onSubmit={handleSubmit} className="space-y-1" noValidate>
         <Input
           id="email"
           label="Email"
           type="email"
           placeholder="you@company.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          value={form.email}
+          onChange={(e) => setField("email", e.target.value)}
+          error={errors.email}
           required
         />
         <Input
@@ -34,31 +30,27 @@ const Login = () => {
           label="Password"
           type="password"
           placeholder="Enter your password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          value={form.password}
+          onChange={(e) => setField("password", e.target.value)}
+          error={errors.password}
           required
         />
 
-        <div className="flex items-center justify-between mb-6">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-            />
-            <span className="text-sm text-gray-600">Remember me</span>
-          </label>
-          <a
-            href="#"
+        <div className="flex justify-end mb-6">
+          <Link
+            to="/forgot-password"
             className="text-sm text-emerald-600 hover:text-emerald-500 font-medium transition-colors"
           >
             Forgot password?
-          </a>
+          </Link>
         </div>
 
-        <Button variant="primary" fullWidth type="submit">
-          Sign in
+        <Button variant="primary" fullWidth type="submit" disabled={loading}>
+          {loading ? "Signing in..." : "Sign in"}
         </Button>
       </form>
+
       <p className="mt-8 text-center text-sm text-gray-500">
         Don't have an account?{" "}
         <Link

@@ -1,106 +1,64 @@
-import * as React from "react";
-import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import Button from "@/components/ui/Button.tsx";
 import Input from "@/components/ui/Input.tsx";
-import { registerService } from "@/services/auth.ts";
-import { Loader2 } from "lucide-react";
-import { registerSchema, type registerDataType } from "@/types/auth";
-import { validateData } from "@/lib/validation";
-import { toast } from "@/components/ui/Toast";
-
-const initialData: registerDataType = {
-  name: "",
-  email: "",
-  password: "",
-  avatar: "",
-};
-
-const useSignup = () => {
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState<registerDataType>({
-    ...initialData,
-  });
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
-
-  const handleChange = (
-    key: keyof registerDataType,
-    value: string | File | null,
-  ) => {
-    setFormData((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
-  };
-
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    console.log("file", file);
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) =>
-        handleChange("avatar", ev.target?.result as string);
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const removeAvatar = () => {
-    handleChange("avatar", null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const handleSubmit = async () => {
-    setLoading(true);
-    try {
-      const validatedData = validateData(registerSchema, {
-        ...formData,
-      });
-
-      if (!validatedData.success || !validatedData.data) {
-        toast.error("Validation Error", {
-          description: validatedData.errors?.formErrors.join("\n"),
-        });
-        return;
-      }
-
-      const result = await registerService(validatedData.data);
-      if (!result.success) {
-        toast.error(result.message);
-        return;
-      }
-      toast.success(result.message);
-      navigate("/login");
-      setFormData({ ...initialData });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknow error";
-      toast.error(message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return {
-    loading,
-    formData,
-    fileInputRef,
-    handleChange,
-    handleAvatarChange,
-    removeAvatar,
-    handleSubmit,
-  };
-};
+import { useSignupForm } from "@/pages/Auth/useAuthForms";
 
 const Signup = () => {
   const {
+    form,
+    avatarPreview,
+    errors,
     loading,
-    formData,
+    registered,
+    resending,
     fileInputRef,
-    handleChange,
+    setField,
     handleAvatarChange,
     removeAvatar,
+    resendVerification,
     handleSubmit,
-  } = useSignup();
+  } = useSignupForm();
+
+  if (registered) {
+    return (
+      <div className="auth-slide-up">
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-1">
+            Check your email
+          </h2>
+          <p className="text-gray-500 text-sm">
+            We sent a verification link to{" "}
+            <span className="font-medium text-gray-700">{form.email}</span>.
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 mb-6">
+          Open the link in the email to verify your account, then sign in.
+        </div>
+
+        <Button
+          variant="secondary"
+          fullWidth
+          type="button"
+          onClick={resendVerification}
+          disabled={resending}
+        >
+          {resending ? "Sending..." : "Resend verification email"}
+        </Button>
+
+        <p className="mt-8 text-center text-sm text-gray-500">
+          Already verified?{" "}
+          <Link
+            to="/login"
+            className="text-emerald-600 hover:text-emerald-500 font-semibold transition-colors"
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="auth-slide-up">
       <div className="mb-8">
@@ -111,7 +69,7 @@ const Signup = () => {
           Start managing tasks with your team today
         </p>
       </div>
-      {/* Avatar upload */}
+
       <div className="flex flex-col items-start mb-6">
         <input
           ref={fileInputRef}
@@ -125,10 +83,10 @@ const Signup = () => {
           onClick={() => fileInputRef.current?.click()}
           className="relative group w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-gray-300 hover:border-emerald-400 transition-colors duration-200"
         >
-          {formData?.avatar ? (
+          {avatarPreview ? (
             <>
               <img
-                src={formData?.avatar ?? ""}
+                src={avatarPreview}
                 alt="Avatar preview"
                 className="w-full h-full object-cover"
               />
@@ -169,7 +127,7 @@ const Signup = () => {
             </div>
           )}
         </button>
-        {formData?.avatar && (
+        {avatarPreview && (
           <button
             type="button"
             onClick={removeAvatar}
@@ -180,20 +138,16 @@ const Signup = () => {
         )}
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSubmit();
-        }}
-        className="space-y-1"
-      >
+      <form onSubmit={handleSubmit} className="space-y-1" noValidate>
         <Input
-          id="name"
+          id="fullName"
           label="Full name"
           type="text"
           placeholder="Alex Johnson"
-          value={formData.name}
-          onChange={(e) => handleChange("name", e.target.value)}
+          autoComplete="name"
+          value={form.fullName}
+          onChange={(e) => setField("fullName", e.target.value)}
+          error={errors.fullName}
           required
         />
         <Input
@@ -201,8 +155,10 @@ const Signup = () => {
           label="Work email"
           type="email"
           placeholder="you@company.com"
-          value={formData.email}
-          onChange={(e) => handleChange("email", e.target.value)}
+          autoComplete="email"
+          value={form.email}
+          onChange={(e) => setField("email", e.target.value)}
+          error={errors.email}
           required
         />
         <Input
@@ -210,10 +166,11 @@ const Signup = () => {
           label="Password"
           type="password"
           placeholder="At least 8 characters"
-          value={formData.password}
-          onChange={(e) => handleChange("password", e.target.value)}
+          autoComplete="new-password"
+          value={form.password}
+          onChange={(e) => setField("password", e.target.value)}
+          error={errors.password}
           required
-          minLength={8}
         />
 
         <div className="flex items-start gap-2 mb-6 mt-2">
@@ -241,14 +198,8 @@ const Signup = () => {
           </label>
         </div>
 
-        <Button variant="primary" fullWidth type="submit">
-          {loading ? (
-            <>
-              <Loader2 className="animate-spin w-4 h-4" />
-            </>
-          ) : (
-            "Create account"
-          )}
+        <Button variant="primary" fullWidth type="submit" disabled={loading}>
+          {loading ? "Creating account..." : "Create account"}
         </Button>
       </form>
 

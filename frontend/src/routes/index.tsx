@@ -1,12 +1,18 @@
 import { createBrowserRouter } from "react-router";
-import App from "@/App.tsx";
-import Login from "@/pages/Auth/Login.tsx";
-import withAuth from "@/hoc/withAuth.tsx";
 import AuthLayout from "@/components/layout/AuthLayout";
-import Signup from "@/pages/Auth/Signup.tsx";
-import Home from "@/pages/Home/Home";
-import AdminLayout from "@/components/layout/AdminLayout";
+import AppLayout from "@/components/layout/AppLayout";
 import RootLayout from "@/components/layout/RootLayout";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import PublicOnlyRoute from "@/components/auth/PublicOnlyRoute";
+import Home from "@/pages/Home/Home";
+import Login from "@/pages/Auth/Login";
+import Signup from "@/pages/Auth/Signup";
+import VerifyEmail from "@/pages/Auth/VerifyEmail";
+import ForgotPassword from "@/pages/Auth/ForgotPassword";
+import ResetPassword from "@/pages/Auth/ResetPassword";
+import Dashboard from "@/pages/App/Dashboard";
+import Settings from "@/pages/App/Settings";
+import NotFound from "@/pages/NotFound";
 
 const router = createBrowserRouter([
   {
@@ -19,26 +25,56 @@ const router = createBrowserRouter([
     ],
   },
   {
-    Component: AuthLayout,
+    Component: PublicOnlyRoute,
     children: [
       {
-        path: "/login",
-        Component: Login,
-      },
-      {
-        path: "/signup",
-        Component: Signup,
+        Component: AuthLayout,
+        children: [
+          {
+            path: "/login",
+            Component: Login,
+          },
+          {
+            path: "/signup",
+            Component: Signup,
+          },
+          {
+            path: "/verify-email",
+            Component: VerifyEmail,
+          },
+          {
+            path: "/forgot-password",
+            Component: ForgotPassword,
+          },
+          {
+            path: "/reset-password",
+            Component: ResetPassword,
+          },
+        ],
       },
     ],
   },
   {
-    Component: withAuth(AdminLayout),
+    Component: ProtectedRoute,
     children: [
       {
-        path: "/admin",
-        Component: App,
+        Component: AppLayout,
+        children: [
+          {
+            path: "/app",
+            Component: Dashboard,
+          },
+          {
+            path: "/app/settings",
+            Component: Settings,
+          },
+        ],
       },
     ],
+  },
+  {
+    path: "*",
+    Component: NotFound,
   },
 ]);
 

@@ -130,7 +130,9 @@ export const getProfile = async (userId: string) => {
     if (!user) {
         throw new AppError(ResponseStatus.NOT_FOUND, "User not found");
     }
-    return user;
+
+    const { password: _password, ...profile } = user.toObject();
+    return profile;
 };
 
 export const sendMailForVerify = async ({
