@@ -10,6 +10,7 @@ import Signup from "@/pages/Auth/Signup";
 import VerifyEmail from "@/pages/Auth/VerifyEmail";
 import ForgotPassword from "@/pages/Auth/ForgotPassword";
 import ResetPassword from "@/pages/Auth/ResetPassword";
+import AcceptInvitation from "@/pages/Invitations/AcceptInvitation";
 import Dashboard from "@/pages/App/Dashboard";
 import Workspaces from "@/pages/App/Workspaces";
 import WorkspaceOverview from "@/pages/App/WorkspaceOverview";
@@ -27,6 +28,15 @@ const router = createBrowserRouter([
       {
         path: "/",
         Component: Home,
+      },
+    ],
+  },
+  {
+    Component: AuthLayout,
+    children: [
+      {
+        path: "/invitations/accept",
+        Component: AcceptInvitation,
       },
     ],
   },

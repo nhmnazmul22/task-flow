@@ -16,6 +16,7 @@ import {
   signupSchema,
 } from "@/lib/authValidation";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
+import { getPendingInvitationToken } from "@/lib/pendingInvitation";
 import { authService } from "@/services/auth.service";
 import { ApiError } from "@/types/api";
 
@@ -71,6 +72,16 @@ export const useLoginForm = () => {
     try {
       const user = await login(result.data);
       toast.success(user ? `Welcome back, ${user.fullName}` : "Welcome back");
+
+      const pendingInvitation = getPendingInvitationToken();
+      if (pendingInvitation) {
+        navigate(
+          `/invitations/accept?token=${encodeURIComponent(pendingInvitation)}`,
+          { replace: true },
+        );
+        return;
+      }
+
       navigate("/app", { replace: true });
     } catch (error) {
       setErrors(toServerFieldErrors(error));
