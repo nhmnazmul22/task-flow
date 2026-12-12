@@ -22,6 +22,7 @@ import passwordReset from "@/templates/emails/resetPassword.js";
 import {generateHashToken} from "@/utils/token.js";
 import * as TokenRepo from "@/repositories/token.repo.js";
 import mongoose from "mongoose";
+import * as TenantRepo from "@/repositories/tenant.repo.js";
 import {createNewTenant} from "@/services/tenant.service.js";
 
 export const register = async (payload: registerDataType) => {
@@ -87,6 +88,22 @@ export const register = async (payload: registerDataType) => {
     }
 };
 
+const extractTenantId = (tenantId: unknown): string | null => {
+    if (!tenantId) {
+        return null;
+    }
+
+    if (typeof tenantId === "string") {
+        return tenantId;
+    }
+
+    if (typeof tenantId === "object" && "_id" in tenantId && tenantId._id) {
+        return String(tenantId._id);
+    }
+
+    return String(tenantId);
+};
+
 export const login = async (res: Response, payload: loginDataType) => {
     const user = await UserRepository.findOneByQuery({
         email: payload.email,
@@ -109,12 +126,29 @@ export const login = async (res: Response, payload: loginDataType) => {
         throw new AppError(ResponseStatus.UNAUTHORIZED, "Unauthorized");
     }
 
+    let tenantId = extractTenantId(user.tenantId);
+
+    if (!tenantId) {
+        const existingTenant = await TenantRepo.findTenantByOwnerId(
+            user._id.toString(),
+        );
+        const tenant =
+            existingTenant ??
+            (await createNewTenant({
+                userId: user._id.toString(),
+                userName: user.fullName,
+            }));
+        tenantId = tenant._id.toString();
+        user.tenantId = tenantId;
+        await user.save();
+    }
+
     // Generate the token and return it along with user data
     const token = generateToken({
         userId: user._id.toString(),
         email: user.email,
         role: user.role,
-        tenantId: user.tenantId,
+        tenantId,
     });
 
     // Set the token in the response header

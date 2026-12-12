@@ -21,3 +21,9 @@ export const createTenant = async (
     .session(session ?? null)
     .exec();
 };
+
+export const findTenantByOwnerId = async (
+  ownerId: string,
+): Promise<TenantDocument | null> => {
+  return TenantModel.findOne({ ownerId }).select("ownerId name").exec();
+};

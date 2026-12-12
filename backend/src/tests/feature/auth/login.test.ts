@@ -1,7 +1,10 @@
 import ResponseStatus from "@/config/status.js";
 import app from "@/app.js";
+import { verifyToken } from "@/lib/jwtToken.js";
+import UserModel from "@/models/users.model.js";
 import {createUserData} from "@/tests/factory/auth.factory.js";
-import {createAuthenticatedUser,} from "@/tests/helpers/auth.js";
+import {createAuthenticatedUser, extractCookie} from "@/tests/helpers/auth.js";
+import type { TokenPayloadType } from "@/types/auth.js";
 import request from "supertest";
 
 describe("POST /auth/login", () => {
@@ -31,6 +34,33 @@ describe("POST /auth/login", () => {
         expect(setCookie).toBeDefined();
         const authCookie = setCookie.find((c) => c.startsWith("authToken="));
         expect(authCookie).toBeDefined();
+    });
+
+    it("provisions a tenant on login when user has no tenantId so /auth/me succeeds", async () => {
+        const { userData, userInfo } = await createAuthenticatedUser();
+        await UserModel.findByIdAndUpdate(userInfo._id, { $set: { tenantId: null } });
+
+        const loginResponse = await request(app)
+            .post("/auth/login")
+            .set("content-type", "application/json")
+            .send({ email: userData.email, password: userData.password });
+
+        expectResponse(loginResponse, ResponseStatus.SUCCESS);
+
+        const decoded = verifyToken<TokenPayloadType>(loginResponse.body.data.token);
+        expect(typeof decoded?.tenantId).toBe("string");
+        expect(decoded?.tenantId).toBeTruthy();
+
+        const cookies = loginResponse.headers["set-cookie"] as unknown as string[];
+        const cookie = extractCookie(cookies, "authToken");
+
+        const meResponse = await request(app)
+            .get("/auth/me")
+            .set("Cookie", [cookie])
+            .send();
+
+        expectResponse(meResponse, ResponseStatus.SUCCESS);
+        expect(meResponse.body.data).toHaveProperty("email", userData.email);
     });
 
     it("should reject login with non-existent email", async () => {

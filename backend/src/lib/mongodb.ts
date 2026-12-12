@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import dbConfig from "@/config/database.js";
+import TenantModel from "@/models/tenants.model.js";
 
 type Cached = {
   conn: typeof mongoose | null;
@@ -24,6 +25,7 @@ const connectToDatabase = async () => {
     }
 
     cached.conn = await cached.promise;
+    await TenantModel.collection.dropIndex("tenantId_1").catch(() => undefined);
 
     console.log("Connected to MongoDB");
     return cached.conn;
