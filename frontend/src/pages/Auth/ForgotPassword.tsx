@@ -8,26 +8,27 @@ const ForgotPassword = () => {
     useForgotPasswordForm();
 
   return (
-    <div className="auth-slide-up">
+    <div className="animate-rise">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-1">
-          Forgot password?
-        </h2>
-        <p className="text-gray-500 text-sm">
+        <p className="text-[13px] font-medium text-pine">Account recovery</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
+          Reset your password
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           Enter your email and we will send you a reset link.
         </p>
       </div>
 
       {sent ? (
         <div className="space-y-6">
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+          <div className="rounded-lg border border-line bg-canvas p-4 text-[13px] leading-relaxed text-ink-soft">
             If an account exists for{" "}
-            <span className="font-medium">{email}</span>, a reset link is on its
-            way.
+            <span className="font-medium text-ink">{email}</span>, a reset link
+            is on its way.
           </div>
           <Link
             to="/login"
-            className="block text-center text-sm text-emerald-600 hover:text-emerald-500 font-semibold transition-colors"
+            className="block text-center text-[13px] font-semibold text-pine transition-colors hover:text-pine-deep"
           >
             Back to sign in
           </Link>
@@ -53,11 +54,11 @@ const ForgotPassword = () => {
             {loading ? "Sending..." : "Send reset link"}
           </Button>
 
-          <p className="mt-6 text-center text-sm text-gray-500">
+          <p className="mt-6 text-center text-[13px] text-muted">
             Remembered it?{" "}
             <Link
               to="/login"
-              className="text-emerald-600 hover:text-emerald-500 font-semibold transition-colors"
+              className="font-semibold text-pine transition-colors hover:text-pine-deep"
             >
               Sign in
             </Link>

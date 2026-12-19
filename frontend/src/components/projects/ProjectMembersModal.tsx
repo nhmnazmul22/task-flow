@@ -110,17 +110,15 @@ const ProjectMembersModal = ({
   return (
     <Modal open title={`${project.name} members`} onClose={onClose}>
       {loading && (
-        <div className="h-20 animate-pulse rounded-lg bg-slate-100" />
+        <div className="h-20 animate-pulse rounded-lg bg-canvas" />
       )}
 
       {!loading && error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-          <p className="text-sm text-red-600">{error}</p>
+        <div className="rounded-lg border border-danger/15 bg-danger-tint p-4">
+          <p className="text-sm text-danger">{error}</p>
           <Button variant="secondary" size="sm" className="mt-3" onClick={reload}>
-            <span className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4" />
-              Try again
-            </span>
+            <RefreshCw className="h-4 w-4" />
+            Try again
           </Button>
         </div>
       )}
@@ -134,7 +132,7 @@ const ProjectMembersModal = ({
       )}
 
       {!loading && !error && members.length > 0 && (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line">
           {members.map((member) => {
             const memberUser = getProjectMemberUser(member);
             return (
@@ -143,13 +141,13 @@ const ProjectMembersModal = ({
                 className="flex items-center justify-between gap-3 py-3"
               >
                 <div>
-                  <p className="text-sm font-medium text-slate-800">
+                  <p className="text-sm font-medium text-ink">
                     {memberUser?.fullName ??
                       (typeof member.userId === "string"
                         ? member.userId
                         : "")}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {memberUser?.email ?? ""}
                   </p>
                 </div>
@@ -162,10 +160,8 @@ const ProjectMembersModal = ({
                       disabled={busyId === member._id}
                       onClick={() => handleRemove(member)}
                     >
-                      <span className="flex items-center gap-1">
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Remove
-                      </span>
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove
                     </Button>
                   )}
                 </div>
@@ -178,11 +174,11 @@ const ProjectMembersModal = ({
       {canManage && (
         <form
           onSubmit={handleAdd}
-          className="mt-5 rounded-lg border border-slate-200 p-4"
+          className="mt-5 rounded-lg border border-line bg-canvas/50 p-4"
           noValidate
         >
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <UserPlus className="w-4 h-4" />
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+            <UserPlus className="h-4 w-4 text-pine" />
             Add member
           </p>
           <Input
@@ -213,10 +209,8 @@ const ProjectMembersModal = ({
             <option value="project_manager">Project manager</option>
           </Select>
           <Button type="submit" variant="primary" disabled={adding}>
-            <span className="flex items-center gap-2">
-              <UserPlus className="w-4 h-4" />
-              {adding ? "Adding..." : "Add member"}
-            </span>
+            <UserPlus className="h-4 w-4" />
+            {adding ? "Adding..." : "Add member"}
           </Button>
         </form>
       )}

@@ -134,14 +134,13 @@ const TaskFormModal = ({
             {task && (
               <div className="mr-auto">
                 <Button
-                  variant="danger"
+                  variant="ghost"
+                  className="text-danger hover:bg-danger-tint hover:text-danger"
                   onClick={() => setDeleteOpen(true)}
                   disabled={saving || deleting}
                 >
-                  <span className="flex items-center gap-2">
-                    <Trash2 className="w-4 h-4" />
-                    Delete
-                  </span>
+                  <Trash2 className="h-4 w-4" />
+                  Delete
                 </Button>
               </div>
             )}

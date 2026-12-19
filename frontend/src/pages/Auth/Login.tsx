@@ -7,10 +7,15 @@ const Login = () => {
   const { form, errors, loading, setField, handleSubmit } = useLoginForm();
 
   return (
-    <div className="auth-slide-up">
+    <div className="animate-rise">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h2>
-        <p className="text-gray-500 text-sm">Sign in to continue to TaskFlow</p>
+        <p className="text-[13px] font-medium text-pine">Welcome back</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
+          Sign in to TaskFlow
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Pick up where you left off.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-1" noValidate>
@@ -37,10 +42,10 @@ const Login = () => {
           required
         />
 
-        <div className="flex justify-end mb-6">
+        <div className="mb-6 flex justify-end">
           <Link
             to="/forgot-password"
-            className="text-sm text-emerald-600 hover:text-emerald-500 font-medium transition-colors"
+            className="text-[13px] font-medium text-pine transition-colors hover:text-pine-deep"
           >
             Forgot password?
           </Link>
@@ -51,11 +56,11 @@ const Login = () => {
         </Button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-gray-500">
-        Don't have an account?{" "}
+      <p className="mt-8 text-center text-[13px] text-muted">
+        Don&apos;t have an account?{" "}
         <Link
           to="/signup"
-          className="text-emerald-600 hover:text-emerald-500 font-semibold transition-colors"
+          className="font-semibold text-pine transition-colors hover:text-pine-deep"
         >
           Create one free
         </Link>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import Button from "@/components/ui/Button";
 import { authService } from "@/services/auth.service";
 
 type VerifyState = "loading" | "success" | "error";
@@ -36,14 +37,15 @@ const VerifyEmail = () => {
   }, [token]);
 
   return (
-    <div className="auth-slide-up">
+    <div className="animate-rise">
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-1">
+        <p className="text-[13px] font-medium text-pine">Account verification</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
           Email verification
-        </h2>
+        </h1>
         <p
-          className={`text-sm ${
-            state === "error" ? "text-red-500" : "text-gray-500"
+          className={`mt-2 text-sm leading-relaxed ${
+            state === "error" ? "text-danger" : "text-muted"
           }`}
         >
           {message}
@@ -51,25 +53,31 @@ const VerifyEmail = () => {
       </div>
 
       {state === "success" && (
-        <Link
-          to="/login"
-          className="inline-block w-full text-center rounded-lg bg-gradient-to-r from-emerald-400 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-medium px-4 py-2 transition-all duration-200"
-        >
-          Continue to sign in
+        <Link to="/login">
+          <Button fullWidth variant="primary" type="button">
+            Continue to sign in
+          </Button>
         </Link>
       )}
 
+      {state === "loading" && (
+        <div className="rounded-lg border border-line bg-canvas px-4 py-3 text-[13px] text-muted">
+          Checking your verification link...
+        </div>
+      )}
+
       {state === "error" && (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          <div className="rounded-lg border border-danger/15 bg-danger-tint p-4 text-[13px] leading-relaxed text-danger">
+            We could not verify this link. Sign in and request a new one from
+            your account.
+          </div>
           <Link
             to="/login"
-            className="inline-block w-full text-center rounded-lg border-2 border-emerald-400 text-emerald-500 hover:bg-emerald-50 font-medium px-4 py-2 transition-all duration-200"
+            className="block text-center text-[13px] font-semibold text-pine transition-colors hover:text-pine-deep"
           >
             Back to sign in
           </Link>
-          <p className="text-center text-sm text-gray-500">
-            Sign in and request a new verification email from your account.
-          </p>
         </div>
       )}
     </div>

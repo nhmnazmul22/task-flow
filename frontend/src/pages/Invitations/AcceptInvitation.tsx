@@ -71,8 +71,8 @@ const AcceptInvitation = () => {
   if (status === "loading") {
     return (
       <div className="flex flex-col items-center gap-4 py-10">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-500" />
-        <p className="text-sm text-slate-500">Checking your session...</p>
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-pine" />
+        <p className="text-sm text-muted">Checking your session...</p>
       </div>
     );
   }
@@ -88,8 +88,8 @@ const AcceptInvitation = () => {
   if (state.kind === "accepting") {
     return (
       <div className="flex flex-col items-center gap-4 py-10">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-500" />
-        <p className="text-sm text-slate-500">Accepting your invitation...</p>
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-pine" />
+        <p className="text-sm text-muted">Accepting your invitation...</p>
       </div>
     );
   }
@@ -98,15 +98,15 @@ const AcceptInvitation = () => {
     const { result } = state;
     return (
       <div className="text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-          <CheckCircle2 className="w-7 h-7" />
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-pine-tint text-pine">
+          <CheckCircle2 className="h-7 w-7" />
         </span>
-        <h1 className="mt-4 text-2xl font-bold text-slate-900">
+        <h1 className="mt-4 text-2xl font-semibold text-ink">
           Invitation accepted
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           You joined the workspace as{" "}
-          <span className="font-medium text-slate-800">
+          <span className="font-medium text-ink">
             {result.member.role}
           </span>
           .
@@ -114,15 +114,13 @@ const AcceptInvitation = () => {
         <div className="mt-6 flex flex-col items-center gap-3">
           <Link to={`/app/workspaces/${result.member.workspaceId}`}>
             <Button variant="primary">
-              <span className="flex items-center gap-2">
-                <Users className="w-4 h-4" />
-                Open workspace
-              </span>
+              <Users className="h-4 w-4" />
+              Open workspace
             </Button>
           </Link>
           <Link
             to="/app/workspaces"
-            className="text-sm font-medium text-slate-500 hover:text-slate-700"
+            className="text-[13px] font-medium text-muted transition-colors hover:text-ink"
           >
             View all workspaces
           </Link>
@@ -142,21 +140,19 @@ const AcceptInvitation = () => {
 
   return (
     <div className="text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
-        <MailX className="w-7 h-7" />
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-danger-tint text-danger">
+        <MailX className="h-7 w-7" />
       </span>
-      <h1 className="mt-4 text-2xl font-bold text-slate-900">
+      <h1 className="mt-4 text-2xl font-semibold text-ink">
         Invitation could not be accepted
       </h1>
-      <p className="mt-2 text-sm text-slate-600">{state.message}</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">{state.message}</p>
 
       <div className="mt-6 flex flex-col items-center gap-3">
         {state.status === 403 && (
           <Button variant="primary" onClick={handleSwitchAccount}>
-            <span className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4" />
-              Sign in with another account
-            </span>
+            <RefreshCw className="h-4 w-4" />
+            Sign in with another account
           </Button>
         )}
         {(state.status === 409 || state.status === 400) && (
@@ -166,7 +162,7 @@ const AcceptInvitation = () => {
         )}
         <Link
           to="/app"
-          className="text-sm font-medium text-slate-500 hover:text-slate-700"
+          className="text-[13px] font-medium text-muted transition-colors hover:text-ink"
         >
           Back to the app
         </Link>
@@ -184,14 +180,14 @@ const ErrorCard = ({
 }) => {
   return (
     <div className="text-center">
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
-        <MailX className="w-7 h-7" />
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-danger-tint text-danger">
+        <MailX className="h-7 w-7" />
       </span>
-      <h1 className="mt-4 text-2xl font-bold text-slate-900">{title}</h1>
-      <p className="mt-2 text-sm text-slate-600">{message}</p>
+      <h1 className="mt-4 text-2xl font-semibold text-ink">{title}</h1>
+      <p className="mt-2 text-sm leading-relaxed text-ink-soft">{message}</p>
       <Link
         to="/app/workspaces"
-        className="mt-6 inline-block text-sm font-medium text-emerald-700 hover:underline"
+        className="mt-6 inline-block text-[13px] font-semibold text-pine hover:underline"
       >
         Go to your workspaces
       </Link>

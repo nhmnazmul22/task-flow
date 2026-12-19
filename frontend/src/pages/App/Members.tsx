@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowLeft, Mail, Pencil, UserPlus } from "lucide-react";
+import { useParams } from "react-router";
+import { Mail, Pencil, UserPlus, Users } from "lucide-react";
+import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -334,44 +335,32 @@ const Members = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <Link
-          to={`/app/workspaces/${workspaceId}`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {workspace?.name ?? "Workspace"}
-        </Link>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Members</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Manage who can access this workspace.
-            </p>
-          </div>
-          {canManage && (
-            <div className="flex items-center gap-2">
+    <div className="mx-auto max-w-6xl">
+      <PageHeader
+        breadcrumb={{
+          label: workspace?.name ?? "Workspace",
+          to: `/app/workspaces/${workspaceId}`,
+        }}
+        title="Members"
+        description="Manage who can access this workspace and what role they hold."
+        actions={
+          canManage ? (
+            <>
               <Button variant="secondary" onClick={() => setAddOpen(true)}>
-                <span className="flex items-center gap-2">
-                  <UserPlus className="w-4 h-4" />
-                  Add by user ID
-                </span>
+                <UserPlus className="h-4 w-4" />
+                Add by user ID
               </Button>
               <Button variant="primary" onClick={openInvite}>
-                <span className="flex items-center gap-2">
-                  <Mail className="w-4 h-4" />
-                  Invite people
-                </span>
+                <Mail className="h-4 w-4" />
+                Invite people
               </Button>
-            </div>
-          )}
-        </div>
-      </div>
+            </>
+          ) : undefined
+        }
+      />
 
       {loading && (
-        <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />
+        <div className="h-40 animate-pulse rounded-xl border border-line bg-surface" />
       )}
 
       {!loading && error && (
@@ -379,196 +368,233 @@ const Members = () => {
       )}
 
       {!loading && !error && (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Member</th>
-                  <th className="px-5 py-3 font-medium">Role</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {members.map((member) => {
-                  const memberUser = getMemberUser(member);
-                  const isSelf = memberUser?._id === user?._id;
-                  const isOwner = member.role === "owner";
-                  const busy = busyId === member._id;
-                  const canChangeRole =
-                    canManage && !isOwner && !isSelf && !busy;
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+            <h2 className="text-[13px] font-medium text-ink-soft">
+              {members.length} member{members.length === 1 ? "" : "s"}
+            </h2>
+          </div>
+          {members.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                icon={Users}
+                title="No members yet"
+                description="Add or invite people to give them access to this workspace."
+                action={
+                  canManage ? (
+                    <Button variant="primary" onClick={openInvite}>
+                      Invite people
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead className="border-b border-line bg-canvas/60 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
+                  <tr>
+                    <th className="px-5 py-3">Member</th>
+                    <th className="px-5 py-3">Role</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {members.map((member) => {
+                    const memberUser = getMemberUser(member);
+                    const isSelf = memberUser?._id === user?._id;
+                    const isOwner = member.role === "owner";
+                    const busy = busyId === member._id;
+                    const canChangeRole =
+                      canManage && !isOwner && !isSelf && !busy;
+                    const name = memberUser?.fullName ?? "Unknown user";
+                    const email =
+                      memberUser?.email ??
+                      (typeof member.userId === "string" ? member.userId : "");
 
-                  return (
-                    <tr key={member._id}>
-                      <td className="px-5 py-4">
-                        <p className="font-medium text-slate-800">
-                          {memberUser?.fullName ?? "Unknown user"}
-                          {isSelf && (
-                            <span className="ml-2 text-xs text-slate-400">
-                              you
+                    return (
+                      <tr key={member._id} className="hover:bg-canvas/50">
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pine-tint text-xs font-semibold text-pine">
+                              {name.trim().charAt(0).toUpperCase() || "?"}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-ink">
+                                {name}
+                                {isSelf && (
+                                  <span className="ml-2 text-[11px] font-normal text-muted">
+                                    you
+                                  </span>
+                                )}
+                              </p>
+                              <p className="truncate text-xs text-muted">
+                                {email}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {canChangeRole ? (
+                            <select
+                              aria-label={`Role for ${name}`}
+                              value={member.role}
+                              onChange={(event) =>
+                                handleRoleChange(
+                                  member,
+                                  event.target.value as MemberRole,
+                                )
+                              }
+                              className="h-8 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/15"
+                            >
+                              {member.role === "owner" && (
+                                <option value="owner">Owner</option>
+                              )}
+                              {assignableRoleValues.map((role) => (
+                                <option key={role} value={role}>
+                                  {getRoleLabel(role)}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="text-[13px] text-ink-soft">
+                              {getRoleLabel(member.role)}
                             </span>
                           )}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {memberUser?.email ??
-                            (typeof member.userId === "string"
-                              ? member.userId
-                              : "")}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4">
-                        {canChangeRole ? (
-                          <select
-                            aria-label={`Role for ${memberUser?.fullName ?? "member"}`}
-                            value={member.role}
-                            onChange={(event) =>
-                              handleRoleChange(
-                                member,
-                                event.target.value as MemberRole,
-                              )
-                            }
-                            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <Badge
+                            variant={member.isActive ? "success" : "danger"}
+                            dot
                           >
-                            {member.role === "owner" && (
-                              <option value="owner">Owner</option>
-                            )}
-                            {assignableRoleValues.map((role) => (
-                              <option key={role} value={role}>
-                                {getRoleLabel(role)}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="text-slate-700">
-                            {getRoleLabel(member.role)}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4">
-                        <Badge
-                          variant={member.isActive ? "success" : "danger"}
-                        >
-                          {member.isActive ? "Active" : "Disabled"}
-                        </Badge>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex items-center justify-end gap-2">
-                          {(isSelf || canManage) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => openProfile(member)}
-                            >
-                              <span className="flex items-center gap-1">
-                                <Pencil className="w-3.5 h-3.5" />
+                            {member.isActive ? "Active" : "Disabled"}
+                          </Badge>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center justify-end gap-1">
+                            {(isSelf || canManage) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => openProfile(member)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
                                 Profile
-                              </span>
-                            </Button>
-                          )}
-                          {canManage && !isSelf && !isOwner && (
-                            <>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() => handleToggleActive(member)}
-                              >
-                                {member.isActive ? "Disable" : "Enable"}
                               </Button>
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() => setDeleteTarget(member)}
-                              >
-                                Delete
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                            )}
+                            {canManage && !isSelf && !isOwner && (
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={() => handleToggleActive(member)}
+                                >
+                                  {member.isActive ? "Disable" : "Enable"}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-danger hover:bg-danger-tint hover:text-danger"
+                                  disabled={busy}
+                                  onClick={() => setDeleteTarget(member)}
+                                >
+                                  Delete
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
 
       {canManage && (
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Invitations
-            </h2>
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">Invitations</h2>
+              <p className="mt-0.5 text-[13px] text-muted">
+                People invited by email to join this workspace.
+              </p>
+            </div>
             <Button variant="secondary" size="sm" onClick={openInvite}>
-              <span className="flex items-center gap-2">
-                <Mail className="w-4 h-4" />
-                Invite
-              </span>
+              <Mail className="h-4 w-4" />
+              Invite
             </Button>
           </div>
 
           {invitationsLoading && (
-            <div className="mt-4 h-16 animate-pulse rounded-lg bg-slate-100" />
+            <div className="p-5">
+              <div className="h-16 animate-pulse rounded-lg bg-canvas" />
+            </div>
           )}
 
           {!invitationsLoading && invitationsError && (
-            <p className="mt-4 text-sm text-red-600">{invitationsError}</p>
+            <div className="p-5">
+              <p className="text-sm text-danger">{invitationsError}</p>
+            </div>
           )}
 
           {!invitationsLoading &&
             !invitationsError &&
             invitations.length === 0 && (
-              <EmptyState
-                icon={Mail}
-                title="No invitations yet"
-                description="Invite teammates by email to join this workspace."
-                action={
-                  <Button variant="primary" onClick={openInvite}>
-                    Invite people
-                  </Button>
-                }
-              />
+              <div className="p-5">
+                <EmptyState
+                  icon={Mail}
+                  title="No invitations yet"
+                  description="Invite teammates by email to join this workspace."
+                  action={
+                    <Button variant="primary" onClick={openInvite}>
+                      Invite people
+                    </Button>
+                  }
+                />
+              </div>
             )}
 
           {!invitationsLoading &&
             !invitationsError &&
             invitations.length > 0 && (
-              <div className="mt-4 overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="border-b border-line bg-canvas/60 text-left text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
                     <tr>
-                      <th className="py-2 pr-4 font-medium">Email</th>
-                      <th className="py-2 pr-4 font-medium">Role</th>
-                      <th className="py-2 pr-4 font-medium">Status</th>
-                      <th className="py-2 font-medium">Sent</th>
+                      <th className="px-5 py-3">Email</th>
+                      <th className="px-5 py-3">Role</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3">Sent</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {invitations.map((invitation) => {
                       const status = getInvitationStatus(invitation);
                       return (
-                        <tr key={invitation._id}>
-                          <td className="py-3 pr-4 text-slate-700">
+                        <tr key={invitation._id} className="hover:bg-canvas/50">
+                          <td className="px-5 py-3.5 text-ink">
                             {invitation.email}
                           </td>
-                          <td className="py-3 pr-4 capitalize text-slate-700">
+                          <td className="px-5 py-3.5 capitalize text-ink-soft">
                             {invitation.role}
                           </td>
-                          <td className="py-3 pr-4">
-                            <Badge variant={invitationStatusVariant[status]}>
+                          <td className="px-5 py-3.5">
+                            <Badge variant={invitationStatusVariant[status]} dot>
                               {status}
                             </Badge>
                           </td>
-                          <td className="py-3 text-slate-500">
+                          <td className="px-5 py-3.5 text-muted">
                             {invitation.createdAt
                               ? new Date(
                                   invitation.createdAt,
                                 ).toLocaleDateString()
-                              : "—"}
+                              : "Not recorded"}
                           </td>
                         </tr>
                       );
@@ -639,7 +665,7 @@ const Members = () => {
             <option value="member">Member</option>
             <option value="admin">Admin</option>
           </Select>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Separate multiple emails with commas, spaces, or new lines.
           </p>
         </form>
@@ -706,7 +732,7 @@ const Members = () => {
               </option>
             ))}
           </Select>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Prefer invitations for people who are not in the workspace yet.
           </p>
         </form>
@@ -773,7 +799,6 @@ const Members = () => {
           <Input
             id="profile-phone"
             label="Phone"
-            placeholder="+15551234567"
             value={profileForm.phone}
             onChange={(event) => {
               setProfileForm((prev) => ({ ...prev, phone: event.target.value }));
@@ -788,7 +813,7 @@ const Members = () => {
           <Input
             id="profile-timezone"
             label="Timezone"
-            placeholder="Europe/London"
+            placeholder="Asia/Dhaka"
             value={profileForm.timezone}
             onChange={(event) => {
               setProfileForm((prev) => ({
@@ -829,8 +854,9 @@ const Members = () => {
           </>
         }
       >
-        <p className="text-sm text-slate-600">
-          The member keeps their record but loses access until enabled again.
+        <p className="mb-4 text-sm leading-relaxed text-ink-soft">
+          This member will lose access to the workspace until they are enabled
+          again.
         </p>
         <Textarea
           id="disable-reason"
@@ -844,7 +870,11 @@ const Members = () => {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete member"
-        message="This permanently removes the member from the workspace. This cannot be undone."
+        message={`Delete ${
+          deleteTarget
+            ? (getMemberUser(deleteTarget)?.fullName ?? "this member")
+            : "this member"
+        } from the workspace? This cannot be undone.`}
         confirmLabel="Delete member"
         loading={Boolean(busyId)}
         onConfirm={handleDelete}

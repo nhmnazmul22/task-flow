@@ -1,27 +1,36 @@
 import { Link } from "react-router";
+import { ArrowUpRight } from "lucide-react";
 import Container from "@/components/common/Container";
 import Button from "@/components/ui/Button";
 
 const CTA = () => {
   return (
-    <section className="py-20 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white relative overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-500/10 via-transparent to-transparent" />
-      <Container className="relative text-center">
-        <h2 className="text-3xl md:text-5xl font-bold tracking-tight">
-          Ready to manage projects
-          <br />
-          <span className="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">
-            the right way?
-          </span>
-        </h2>
-        <p className="mt-6 text-lg text-slate-300 max-w-xl mx-auto">
-          Join thousands of teams already using TaskFlow. Free for small teams,
-          no credit card required.
-        </p>
-        <div className="mt-10">
-          <Link to="/signup">
-            <Button variant="success" size="lg">
-              Get Started — It's Free
+    <section className="relative overflow-hidden bg-pine-deep text-white">
+      <div className="grid-field absolute inset-0" aria-hidden="true" />
+      <div
+        aria-hidden="true"
+        className="absolute -right-24 -bottom-32 h-80 w-80 rounded-full bg-pine/60 blur-3xl"
+      />
+
+      <Container className="relative">
+        <div className="flex flex-col gap-8 py-16 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-pine-tint">
+              Get started
+            </p>
+            <h2 className="mt-4 font-display text-[38px] leading-[1.05] sm:text-[50px]">
+              Bring your team into one flow.
+            </h2>
+            <p className="mt-5 text-sm leading-relaxed text-white/60 sm:text-[15px]">
+              Create a workspace, invite your people, and start moving work
+              through a board.
+            </p>
+          </div>
+
+          <Link to="/signup" className="shrink-0">
+            <Button variant="secondary" size="lg">
+              Create your workspace
+              <ArrowUpRight className="h-4 w-4" />
             </Button>
           </Link>
         </div>
