@@ -8,6 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
@@ -192,33 +193,41 @@ const Boards = () => {
 
       {!loading && !error && boards.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
-          {boards.map((board) => (
-            <article
-              key={board._id}
-              className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-pine/30"
-            >
-              <Link
-                to={`/app/workspaces/${workspaceId}/boards/${board._id}`}
-                className="group flex items-center gap-3 px-4 py-4"
+          {boards.map((board) => {
+            const projectName = board.projectId
+              ? (projects.find((project) => project._id === board.projectId)?.name ??
+                "Linked project")
+              : null;
+
+            return (
+              <article
+                key={board._id}
+                className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-pine/30"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-pine">
-                  <KanbanSquare className="h-4 w-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">
-                    {board.name}
-                  </p>
-                  <p className="truncate text-xs text-muted">
-                    {board.projectId
-                      ? (projects.find((project) => project._id === board.projectId)?.name ??
-                        "Linked project")
-                      : board.createdAt
+                <Link
+                  to={`/app/workspaces/${workspaceId}/boards/${board._id}`}
+                  className="group flex items-center gap-3 px-4 py-4"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-pine">
+                    <KanbanSquare className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {board.name}
+                      </p>
+                      {projectName && (
+                        <Badge variant="info">{projectName}</Badge>
+                      )}
+                    </div>
+                    <p className="truncate text-xs text-muted">
+                      {board.createdAt
                         ? `Created ${new Date(board.createdAt).toLocaleDateString()}`
                         : "Open board"}
-                  </p>
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-muted transition-colors group-hover:text-pine" />
-              </Link>
+                    </p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 text-muted transition-colors group-hover:text-pine" />
+                </Link>
 
               {canManage && (
                 <div className="flex items-center gap-1 border-t border-line px-3 py-2">
@@ -237,8 +246,9 @@ const Boards = () => {
                   </Button>
                 </div>
               )}
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
 
