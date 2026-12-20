@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "motion/react";
 import Container from "@/components/common/Container";
 
 const steps = [
@@ -22,10 +23,22 @@ const steps = [
 ];
 
 const HowItWorks = () => {
+  const reduceMotion = useReducedMotion();
+
   return (
     <section id="how-it-works" className="bg-surface py-20 sm:py-24">
       <Container>
-        <div className="mb-14 max-w-2xl">
+        <motion.div
+          {...(reduceMotion
+            ? {}
+            : {
+                initial: { opacity: 0, y: 16 },
+                whileInView: { opacity: 1, y: 0 },
+                viewport: { once: true, margin: "-80px" },
+                transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+              })}
+          className="mb-14 max-w-2xl"
+        >
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-pine">
             How it works
           </p>
@@ -35,11 +48,26 @@ const HowItWorks = () => {
           <p className="mt-4 text-sm leading-relaxed text-muted">
             No complex setup. A workspace, a team, and a board are all it takes.
           </p>
-        </div>
+        </motion.div>
 
         <ol className="grid gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3">
-          {steps.map((step) => (
-            <li key={step.number} className="bg-surface px-6 py-7">
+          {steps.map((step, index) => (
+            <motion.li
+              key={step.number}
+              {...(reduceMotion
+                ? {}
+                : {
+                    initial: { opacity: 0, y: 12 },
+                    whileInView: { opacity: 1, y: 0 },
+                    viewport: { once: true, margin: "-60px" },
+                    transition: {
+                      duration: 0.45,
+                      delay: index * 0.08,
+                      ease: [0.22, 1, 0.36, 1],
+                    },
+                  })}
+              className="bg-surface px-6 py-7"
+            >
               <span className="font-display text-[42px] leading-none text-pine/25">
                 {step.number}
               </span>
@@ -49,7 +77,7 @@ const HowItWorks = () => {
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
                 {step.description}
               </p>
-            </li>
+            </motion.li>
           ))}
         </ol>
       </Container>

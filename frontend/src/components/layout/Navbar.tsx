@@ -4,9 +4,9 @@ import Logo_Light from "@/components/common/Logo_Light";
 import Button from "@/components/ui/Button";
 
 const links = [
-  { href: "#product", label: "Product" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#features", label: "Features" },
+  { href: "#structure", label: "Structure" },
+  { href: "#features", label: "Capabilities" },
+  { href: "#workflow", label: "Workflow" },
 ];
 
 const Navbar = () => {
