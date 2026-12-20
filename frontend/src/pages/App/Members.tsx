@@ -537,25 +537,41 @@ const Members = () => {
                         </td>
                         <td className="px-5 py-3.5">
                           {canChangeRole ? (
-                            <select
-                              aria-label={`Role for ${name}`}
-                              value={member.role}
-                              onChange={(event) =>
-                                handleRoleChange(
-                                  member,
-                                  event.target.value as MemberRole,
-                                )
-                              }
-                              className="h-8 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/15"
-                            >
-                              {assignableRoleValues.map((role) => (
-                                <option key={role} value={role}>
-                                  {getRoleLabel(role)}
-                                </option>
-                              ))}
-                            </select>
+                            <div>
+                              <select
+                                aria-label={`Role for ${name}`}
+                                aria-describedby={`role-description-${member._id}`}
+                                value={member.role}
+                                onChange={(event) =>
+                                  handleRoleChange(
+                                    member,
+                                    event.target.value as MemberRole,
+                                  )
+                                }
+                                className="h-8 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/15"
+                              >
+                                {assignableRoleValues.map((role) => (
+                                  <option
+                                    key={role}
+                                    value={role}
+                                    title={memberRoleDescriptions[role]}
+                                  >
+                                    {getRoleLabel(role)}
+                                  </option>
+                                ))}
+                              </select>
+                              <p
+                                id={`role-description-${member._id}`}
+                                className="mt-1 max-w-[220px] text-[11px] leading-snug text-muted"
+                              >
+                                {memberRoleDescriptions[member.role]}
+                              </p>
+                            </div>
                           ) : (
-                            <span className="text-[13px] text-ink-soft">
+                            <span
+                              className="text-[13px] text-ink-soft"
+                              title={memberRoleDescriptions[member.role]}
+                            >
                               {getRoleLabel(member.role)}
                             </span>
                           )}

@@ -113,8 +113,21 @@ const WorkspaceOverview = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl">
-        <div className="h-44 animate-pulse rounded-xl border border-line bg-surface" />
+      <div className="mx-auto max-w-5xl animate-rise">
+        <div className="rounded-xl border border-line bg-surface px-5 py-5">
+          <div className="h-3 w-24 animate-pulse rounded bg-line" />
+          <div className="mt-3 h-7 w-56 animate-pulse rounded bg-line/70" />
+          <div className="mt-3 h-3 w-72 max-w-full animate-pulse rounded bg-line/60" />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="h-32 animate-pulse rounded-xl border border-line bg-surface"
+            />
+          ))}
+        </div>
+        <div className="mt-6 h-40 animate-pulse rounded-xl border border-line bg-surface" />
       </div>
     );
   }
