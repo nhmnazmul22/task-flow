@@ -22,6 +22,16 @@ export const createProject = async (req: Request, res: Response) => {
     });
 };
 
+export const getProjectProgress = async (req: Request, res: Response) => {
+    const result = await ProjectService.getProjectProgress(req);
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Project progress retrieved successfully",
+        data: result,
+    });
+};
+
 export const getProjectMembers = async (req: Request, res: Response) => {
     const result = await ProjectService.getProjectMembers(req);
 

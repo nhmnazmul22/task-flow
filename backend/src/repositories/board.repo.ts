@@ -26,6 +26,13 @@ export const findBoardsByWorkspace = async (
     return await BoardModel.find({workspaceId}).sort({createdAt: 1}).exec();
 };
 
+export const findBoardsByProject = async (
+    workspaceId: string,
+    projectId: string,
+): Promise<BoardDocument[]> => {
+    return await BoardModel.find({workspaceId, projectId}).sort({createdAt: 1}).exec();
+};
+
 export const findBoardById = async (id: string): Promise<BoardDocument | null> => {
     return await BoardModel.findById(id).exec();
 };

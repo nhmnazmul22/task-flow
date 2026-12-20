@@ -24,6 +24,7 @@ import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useBoard } from "@/hooks/useBoards";
 import { useBoardTasks } from "@/hooks/useBoardTasks";
+import { useProjects } from "@/hooks/useProjects";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { useWorkspace } from "@/hooks/useWorkspaces";
 import {
@@ -72,6 +73,7 @@ const BoardDetail = () => {
   const { user } = useAuth();
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
+  const { projects } = useProjects(workspaceId);
   const { board, loading, error, errorStatus, reload } = useBoard(
     workspaceId,
     boardId,
@@ -98,6 +100,7 @@ const BoardDetail = () => {
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [boardName, setBoardName] = useState("");
+  const [boardProjectId, setBoardProjectId] = useState("");
   const [boardErrors, setBoardErrors] = useState<FieldErrors>({});
   const [savingBoard, setSavingBoard] = useState(false);
 
@@ -155,6 +158,7 @@ const BoardDetail = () => {
       return;
     }
     setBoardName(board.name);
+    setBoardProjectId(board.projectId ?? "");
     setBoardErrors({});
     setRenameOpen(true);
   };
@@ -165,7 +169,10 @@ const BoardDetail = () => {
       return;
     }
 
-    const result = boardSchema.safeParse({ name: boardName });
+    const result = boardSchema.safeParse({
+      name: boardName,
+      ...(boardProjectId ? {projectId: boardProjectId} : {}),
+    });
     if (!result.success) {
       setBoardErrors(toFieldErrors(result.error));
       return;
@@ -173,7 +180,10 @@ const BoardDetail = () => {
 
     setSavingBoard(true);
     try {
-      const response = await boardService.update(workspaceId, board._id, result.data);
+      const response = await boardService.update(workspaceId, board._id, {
+        name: result.data.name,
+        projectId: result.data.projectId ?? null,
+      });
       if (!response.success) {
         toast.error(response.message);
         return;
@@ -402,6 +412,12 @@ const BoardDetail = () => {
           <>
             <Badge variant="neutral">{board.columns.length} columns</Badge>
             <Badge variant="neutral">{totalCards} tasks</Badge>
+            {board.projectId && (
+              <Badge variant="info">
+                {projects.find((project) => project._id === board.projectId)?.name ??
+                  "Linked project"}
+              </Badge>
+            )}
           </>
         }
         actions={
@@ -764,6 +780,19 @@ const BoardDetail = () => {
             error={boardErrors.name}
             required
           />
+          <Select
+            id="rename-board-project"
+            label="Project"
+            value={boardProjectId}
+            onChange={(event) => setBoardProjectId(event.target.value)}
+          >
+            <option value="">No project</option>
+            {projects.map((project) => (
+              <option key={project._id} value={project._id}>
+                {project.name}
+              </option>
+            ))}
+          </Select>
         </form>
       </Modal>
 

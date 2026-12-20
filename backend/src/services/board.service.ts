@@ -1,5 +1,6 @@
 import * as BoardRepo from "@/repositories/board.repo.js";
 import * as BoardColumnRepo from "@/repositories/board-column.repo.js";
+import * as ProjectRepo from "@/repositories/project.repo.js";
 import * as WorkspaceRepo from "@/repositories/workspace.repo.js";
 import {AppError} from "@/errors/appError.js";
 import ResponseStatus from "@/config/status.js";
@@ -22,6 +23,23 @@ const findWorkspaceOrThrow = async (workspaceId?: string) => {
     return workspace;
 };
 
+const findProjectInWorkspaceOrThrow = async (
+    workspaceId: string,
+    projectId?: string | null,
+) => {
+    if (!projectId) {
+        return null;
+    }
+
+    const project = await ProjectRepo.findProjectByQuery({_id: projectId});
+
+    if (!project || project.workspaceId.toString() !== workspaceId) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Project not found");
+    }
+
+    return project;
+};
+
 const findBoardInWorkspaceOrThrow = async (
     workspaceId: string,
     boardId?: string,
@@ -41,9 +59,10 @@ const findBoardInWorkspaceOrThrow = async (
 
 export const createBoard = async (req: Request) => {
     const workspaceId = req.params.id as string;
-    const {name} = req.body;
+    const {name, projectId} = req.body;
 
     await findWorkspaceOrThrow(workspaceId);
+    await findProjectInWorkspaceOrThrow(workspaceId, projectId);
 
     const existingBoard = await BoardRepo.findBoardByQuery({workspaceId, name});
 
@@ -58,6 +77,7 @@ export const createBoard = async (req: Request) => {
         tenant: getTenantId(),
         workspaceId,
         name,
+        ...(projectId ? {projectId} : {}),
     });
 
     if (!board) {
@@ -101,6 +121,10 @@ export const getBoard = async (req: Request) => {
 export const updateBoard = async (req: Request) => {
     const workspaceId = req.params.id as string;
     const board = await findBoardInWorkspaceOrThrow(workspaceId, req.params.boardId as string);
+
+    if ("projectId" in req.body) {
+        await findProjectInWorkspaceOrThrow(workspaceId, req.body.projectId);
+    }
 
     const updatedBoard = await BoardRepo.updateBoard(board._id.toString(), req.body);
 

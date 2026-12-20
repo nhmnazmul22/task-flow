@@ -19,6 +19,11 @@ const BoardSchema = new Schema<BoardType>(
             required: true,
             trim: true,
         },
+        projectId: {
+            type: Schema.Types.ObjectId,
+            ref: "Project",
+            default: null,
+        },
         isActive: {
             type: Boolean,
             default: true,
@@ -31,6 +36,7 @@ const BoardSchema = new Schema<BoardType>(
 );
 
 BoardSchema.index({tenant: 1, workspaceId: 1, name: 1}, {unique: true});
+BoardSchema.index({tenant: 1, workspaceId: 1, projectId: 1});
 
 BoardSchema.plugin(tenantQueryPlugin);
 

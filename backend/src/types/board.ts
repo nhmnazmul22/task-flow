@@ -14,6 +14,7 @@ export interface BoardType {
     tenant: string | typeof Schema.Types.ObjectId;
     workspaceId: string | typeof Schema.Types.ObjectId;
     name: string;
+    projectId?: string | typeof Schema.Types.ObjectId | null;
     isActive?: boolean;
     createdAt?: Date;
     updatedAt?: Date;

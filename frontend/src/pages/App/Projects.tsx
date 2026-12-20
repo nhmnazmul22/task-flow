@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
-import { useParams } from "react-router";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router";
 import {
   FolderKanban,
+  KanbanSquare,
   Pencil,
   Plus,
   Trash2,
@@ -18,6 +19,7 @@ import Modal from "@/components/ui/Modal";
 import ProjectMembersModal from "@/components/projects/ProjectMembersModal";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useBoards } from "@/hooks/useBoards";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { useWorkspace } from "@/hooks/useWorkspaces";
 import { useProjects } from "@/hooks/useProjects";
@@ -26,7 +28,7 @@ import { canManageProjectMembers, canManageProjects } from "@/lib/roles";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { projectService } from "@/services/project.service";
 import { getMemberUser } from "@/types/workspace";
-import type { Project } from "@/types/project";
+import type { Project, ProjectProgress } from "@/types/project";
 
 const Projects = () => {
   const { workspaceId = "" } = useParams();
@@ -34,6 +36,8 @@ const Projects = () => {
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
   const { projects, loading, error, errorStatus, reload } = useProjects(workspaceId);
+  const { boards } = useBoards(workspaceId);
+  const [progress, setProgress] = useState<Record<string, ProjectProgress>>({});
 
   const currentMember = members.find(
     (member) => getMemberUser(member)?._id === user?._id,
@@ -53,6 +57,37 @@ const Projects = () => {
   const [deleting, setDeleting] = useState(false);
 
   const [membersProject, setMembersProject] = useState<Project | null>(null);
+
+  useEffect(() => {
+    if (projects.length === 0) {
+      return;
+    }
+
+    let active = true;
+    Promise.all(
+      projects.map(async (project) => {
+        const response = await projectService.progress(workspaceId, project._id);
+        return response.success
+          ? ([project._id, response.data] as const)
+          : null;
+      }),
+    ).then((entries) => {
+      if (!active) {
+        return;
+      }
+      setProgress(
+        Object.fromEntries(
+          entries.filter((entry): entry is readonly [string, ProjectProgress] =>
+            Boolean(entry),
+          ),
+        ),
+      );
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [projects, workspaceId]);
 
   const openCreate = () => {
     setEditing(null);
@@ -209,6 +244,37 @@ const Projects = () => {
                 {project.isActive === false && (
                   <Badge variant="neutral">Inactive</Badge>
                 )}
+              </div>
+
+              <div className="border-t border-line px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[12px] font-medium text-ink-soft">
+                    Linked boards
+                  </p>
+                  <p className="tabular text-[11px] text-muted">
+                    {progress[project._id]?.completedTasks ?? 0}/
+                    {progress[project._id]?.totalTasks ?? 0} tasks done
+                  </p>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {boards
+                    .filter((board) => board.projectId === project._id)
+                    .map((board) => (
+                      <Link
+                        key={board._id}
+                        to={`/app/workspaces/${workspaceId}/boards/${board._id}`}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-line bg-canvas px-2 py-1 text-[12px] text-ink-soft transition-colors hover:border-pine/35 hover:text-pine"
+                      >
+                        <KanbanSquare className="h-3.5 w-3.5" />
+                        {board.name}
+                      </Link>
+                    ))}
+                  {boards.every((board) => board.projectId !== project._id) && (
+                    <p className="text-[12px] text-muted">
+                      No boards linked yet.
+                    </p>
+                  )}
+                </div>
               </div>
 
               <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-line px-3 py-2">

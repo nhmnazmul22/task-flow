@@ -1,5 +1,7 @@
 import * as WorkspaceRepo from "@/repositories/workspace.repo.js";
 import * as ProjectRepo from "@/repositories/project.repo.js";
+import * as BoardRepo from "@/repositories/board.repo.js";
+import * as TaskRepo from "@/repositories/task.repo.js";
 import * as WorkspaceMemberRepo from "@/repositories/workspace-member.repo.js";
 import {AppError} from "@/errors/appError.js";
 import ResponseStatus from "@/config/status.js";
@@ -111,6 +113,27 @@ export const createProject = async (req: Request) => {
     }
 
     return project;
+};
+
+export const getProjectProgress = async (req: Request) => {
+    const workspace = await findWorkspaceOrThrow(req.params.id as string);
+    const project = await findProjectOrThrow(req.params.projectId as string);
+
+    if (project.workspaceId.toString() !== workspace._id.toString()) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Project not found");
+    }
+
+    const boards = await BoardRepo.findBoardsByProject(
+        workspace._id.toString(),
+        project._id.toString(),
+    );
+    const boardIds = boards.map((board) => board._id.toString());
+    const [totalTasks, completedTasks] = await Promise.all([
+        TaskRepo.countTasksByBoardIds(boardIds),
+        TaskRepo.countTasksByBoardIds(boardIds, true),
+    ]);
+
+    return {totalTasks, completedTasks};
 };
 
 export const getProjectMembers = async (req: Request) => {

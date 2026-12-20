@@ -5,12 +5,14 @@ const boardColumnStatusValues = BOARD_COLUMN_STATUSES;
 
 export const createBoardSchema = z.object({
     name: z.string().trim().min(1, "Board name is required"),
+    projectId: z.string().trim().min(1).optional(),
 });
 
 export type createBoardPayloadType = z.infer<typeof createBoardSchema>;
 
 export const updateBoardSchema = z.object({
     name: z.string().trim().min(1, "Board name is required").optional(),
+    projectId: z.string().trim().min(1).nullable().optional(),
     isActive: z.boolean().optional(),
 });
 

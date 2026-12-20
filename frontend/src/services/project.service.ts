@@ -5,6 +5,7 @@ import type {
   ProjectMember,
   ProjectMemberRole,
   ProjectPayload,
+  ProjectProgress,
   UpdateProjectPayload,
 } from "@/types/project";
 
@@ -41,6 +42,12 @@ export const projectService = {
       {
         method: "DELETE",
       },
+    );
+  },
+
+  progress(workspaceId: string, projectId: string) {
+    return apiRequest<ApiResponse<ProjectProgress>>(
+      `/workspaces/${workspaceId}/projects/${projectId}/progress`,
     );
   },
 

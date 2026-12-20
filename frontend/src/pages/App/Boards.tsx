@@ -14,9 +14,11 @@ import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
+import Select from "@/components/ui/Select";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useBoards } from "@/hooks/useBoards";
+import { useProjects } from "@/hooks/useProjects";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { useWorkspace } from "@/hooks/useWorkspaces";
 import { boardSchema } from "@/lib/boardValidation";
@@ -33,6 +35,7 @@ const Boards = () => {
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
   const { boards, loading, error, errorStatus, reload } = useBoards(workspaceId);
+  const { projects } = useProjects(workspaceId);
 
   const currentMember = members.find(
     (member) => getMemberUser(member)?._id === user?._id,
@@ -42,6 +45,7 @@ const Boards = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Board | null>(null);
   const [name, setName] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
 
@@ -51,6 +55,7 @@ const Boards = () => {
   const openCreate = () => {
     setEditing(null);
     setName("");
+    setProjectId("");
     setErrors({});
     setFormOpen(true);
   };
@@ -58,6 +63,7 @@ const Boards = () => {
   const openEdit = (board: Board) => {
     setEditing(board);
     setName(board.name);
+    setProjectId(board.projectId ?? "");
     setErrors({});
     setFormOpen(true);
   };
@@ -65,17 +71,27 @@ const Boards = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const result = boardSchema.safeParse({ name });
+    const result = boardSchema.safeParse({
+      name,
+      ...(projectId ? {projectId} : {}),
+    });
     if (!result.success) {
       setErrors(toFieldErrors(result.error));
       return;
     }
 
+    const payload = {
+      name: result.data.name,
+      ...(editing || result.data.projectId
+        ? {projectId: result.data.projectId ?? null}
+        : {}),
+    };
+
     setSaving(true);
     try {
       const response = editing
-        ? await boardService.update(workspaceId, editing._id, result.data)
-        : await boardService.create(workspaceId, result.data);
+        ? await boardService.update(workspaceId, editing._id, payload)
+        : await boardService.create(workspaceId, payload);
 
       if (!response.success) {
         toast.error(response.message);
@@ -193,9 +209,12 @@ const Boards = () => {
                     {board.name}
                   </p>
                   <p className="truncate text-xs text-muted">
-                    {board.createdAt
-                      ? `Created ${new Date(board.createdAt).toLocaleDateString()}`
-                      : "Open board"}
+                    {board.projectId
+                      ? (projects.find((project) => project._id === board.projectId)?.name ??
+                        "Linked project")
+                      : board.createdAt
+                        ? `Created ${new Date(board.createdAt).toLocaleDateString()}`
+                        : "Open board"}
                   </p>
                 </div>
                 <ArrowUpRight className="h-4 w-4 text-muted transition-colors group-hover:text-pine" />
@@ -264,6 +283,19 @@ const Boards = () => {
             error={errors.name}
             required
           />
+          <Select
+            id="board-project"
+            label="Project"
+            value={projectId}
+            onChange={(event) => setProjectId(event.target.value)}
+          >
+            <option value="">No project</option>
+            {projects.map((project) => (
+              <option key={project._id} value={project._id}>
+                {project.name}
+              </option>
+            ))}
+          </Select>
           <p className="text-xs text-muted">
             New boards start with Backlog, To do, In progress, QA, and Done
             columns.

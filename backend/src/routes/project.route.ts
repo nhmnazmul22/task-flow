@@ -3,7 +3,10 @@ import * as ProjectController from "@/controllers/project.controller.js";
 import {validationMiddleware} from "@/middlewares/validation.middleware.js";
 import {createProjectSchema, updateProjectSchema} from "@/validations/project.validation.js";
 import {projectManagerOrOwnerAdminMiddleware} from "@/middlewares/rbac.middleware.js";
-import {workspaceOwnerOrAdminMiddleware} from "@/middlewares/rbac.middleware.js";
+import {
+    workspaceMemberOnlyMiddleware,
+    workspaceOwnerOrAdminMiddleware,
+} from "@/middlewares/rbac.middleware.js";
 
 const projectRouter = Router();
 
@@ -40,6 +43,12 @@ projectRouter.delete(
     "/:id/projects/:projectId",
     workspaceOwnerOrAdminMiddleware,
     ProjectController.deleteProject,
+);
+
+projectRouter.get(
+    "/:id/projects/:projectId/progress",
+    workspaceMemberOnlyMiddleware,
+    ProjectController.getProjectProgress,
 );
 
 /**

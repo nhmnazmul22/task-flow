@@ -3,6 +3,7 @@ import { BOARD_COLUMN_STATUSES } from "@/types/board";
 
 export const boardSchema = z.object({
   name: z.string().trim().min(1, "Board name is required"),
+  projectId: z.string().trim().min(1).nullable().optional(),
 });
 
 export type BoardFormData = z.infer<typeof boardSchema>;

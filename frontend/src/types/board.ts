@@ -13,6 +13,7 @@ export type Board = {
   tenant: string;
   workspaceId: string;
   name: string;
+  projectId?: string | null;
   isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -36,6 +37,7 @@ export type BoardWithColumns = Board & {
 
 export type BoardPayload = {
   name: string;
+  projectId?: string | null;
 };
 
 export type BoardColumnPayload = {

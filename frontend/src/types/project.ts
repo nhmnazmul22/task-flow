@@ -37,6 +37,11 @@ export type UpdateProjectPayload = {
   isActive?: boolean;
 };
 
+export type ProjectProgress = {
+  totalTasks: number;
+  completedTasks: number;
+};
+
 export type ProjectMemberRole = "owner" | "project_manager" | "member";
 
 export type ProjectMemberUser = {

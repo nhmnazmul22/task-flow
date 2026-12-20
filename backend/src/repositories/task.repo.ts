@@ -14,6 +14,22 @@ export const createTask = async (
     return await TaskModel.create(data);
 };
 
+export const countTasksByBoardIds = async (
+    boardIds: string[],
+    completedOnly = false,
+): Promise<number> => {
+    if (boardIds.length === 0) {
+        return 0;
+    }
+
+    const query: Record<string, unknown> = {boardId: {$in: boardIds}};
+    if (completedOnly) {
+        query.status = "completed";
+    }
+
+    return await TaskModel.countDocuments(query).exec();
+};
+
 export const findTasksByBoard = async (
     boardId: string,
     columnId?: string,
