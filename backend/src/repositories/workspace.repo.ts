@@ -34,6 +34,16 @@ export const updateWorkspace =
     };
 
 
+export const findWorkspacesByIds = async (
+    ids: string[],
+): Promise<WorkspaceDocument[]> => {
+    if (ids.length === 0) {
+        return [];
+    }
+
+    return await WorkspaceModel.find({_id: {$in: ids}}).exec();
+};
+
 export const findWorkspaceByQuery =
     async (query: Record<string, string>): Promise<WorkspaceDocument | null> => {
         return await WorkspaceModel.findOne(query)

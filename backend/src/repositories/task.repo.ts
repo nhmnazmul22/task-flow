@@ -14,6 +14,20 @@ export const createTask = async (
     return await TaskModel.create(data);
 };
 
+export const findTasksAssignedToUser = async (
+    userId: string,
+    workspaceIds: string[],
+): Promise<TaskDocument[]> => {
+    if (workspaceIds.length === 0) {
+        return [];
+    }
+
+    return await TaskModel.find({
+        assignee: userId,
+        workspaceId: {$in: workspaceIds},
+    }).exec();
+};
+
 export const countTasksByBoardIds = async (
     boardIds: string[],
     completedOnly = false,

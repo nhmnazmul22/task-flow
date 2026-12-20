@@ -2,22 +2,44 @@ import { Link } from "react-router";
 import {
   ArrowUpRight,
   Building2,
+  CalendarClock,
   CheckCircle2,
+  CircleAlert,
   Home,
   KanbanSquare,
+  ListChecks,
   Settings,
   ShieldCheck,
+  type LucideIcon,
 } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import ErrorState from "@/components/ui/ErrorState";
 import { useAuth } from "@/hooks/useAuth";
+import { usePersonalTasks } from "@/hooks/usePersonalTasks";
 import { useWorkspaceList } from "@/hooks/useWorkspaces";
+import { priorityLabels, priorityVariants } from "@/types/task";
+import type { AssignedTaskSummary } from "@/types/dashboard";
 import { isWorkspaceOwner } from "@/types/workspace";
+
+type TaskGroup = {
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  tasks: AssignedTaskSummary[];
+};
 
 const Dashboard = () => {
   const { user } = useAuth();
   const { workspaces, loading } = useWorkspaceList();
+  const {
+    summary,
+    loading: tasksLoading,
+    error: tasksError,
+    errorStatus: tasksErrorStatus,
+    reload: reloadTasks,
+  } = usePersonalTasks();
   const firstName = user?.fullName?.trim().split(" ")[0] ?? "there";
   const recent = workspaces.slice(0, 4);
 
@@ -35,6 +57,163 @@ const Dashboard = () => {
           </Link>
         }
       />
+
+      <section className="mb-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-[28px] leading-tight text-ink">
+              Your work at a glance
+            </h2>
+            <p className="mt-1 text-[13px] text-muted">
+              Tasks assigned to you across every workspace.
+            </p>
+          </div>
+          <Link
+            to="/app/workspaces"
+            className="text-[13px] font-medium text-pine hover:underline"
+          >
+            Browse boards
+          </Link>
+        </div>
+
+        {tasksError ? (
+          <ErrorState
+            message={tasksError}
+            status={tasksErrorStatus}
+            onRetry={reloadTasks}
+            retryLabel="Reload tasks"
+          />
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  label: "Assigned tasks",
+                  value: summary.counts.assigned,
+                  icon: ListChecks,
+                  tone: "text-pine",
+                },
+                {
+                  label: "Due today",
+                  value: summary.counts.dueToday,
+                  icon: CalendarClock,
+                  tone: "text-amber",
+                },
+                {
+                  label: "Overdue",
+                  value: summary.counts.overdue,
+                  icon: CircleAlert,
+                  tone: "text-danger",
+                },
+                {
+                  label: "Completed this week",
+                  value: summary.counts.completedThisWeek,
+                  icon: CheckCircle2,
+                  tone: "text-pine",
+                },
+              ].map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div
+                    key={card.label}
+                    className="rounded-xl border border-line bg-surface px-4 py-4"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[12px] font-medium text-ink-soft">
+                        {card.label}
+                      </p>
+                      <Icon className={`h-4 w-4 ${card.tone}`} />
+                    </div>
+                    {tasksLoading ? (
+                      <div className="mt-3 h-8 w-12 animate-pulse rounded bg-line" />
+                    ) : (
+                      <p className="tabular mt-2 text-[30px] leading-none text-ink">
+                        {card.value}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 grid gap-4 lg:grid-cols-3">
+              {([
+                {
+                  title: "Overdue",
+                  description: "Past their due date",
+                  icon: CircleAlert,
+                  tasks: summary.groups.overdue,
+                },
+                {
+                  title: "Due today",
+                  description: "Need attention today",
+                  icon: CalendarClock,
+                  tasks: summary.groups.dueToday,
+                },
+                {
+                  title: "Upcoming",
+                  description: "Due after today",
+                  icon: ListChecks,
+                  tasks: summary.groups.upcoming,
+                },
+              ] satisfies TaskGroup[]).map((group) => {
+                const Icon = group.icon;
+                return (
+                  <section
+                    key={group.title}
+                    className="overflow-hidden rounded-xl border border-line bg-surface"
+                  >
+                    <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+                      <Icon className="h-4 w-4 text-muted" />
+                      <h3 className="text-[13px] font-semibold text-ink">
+                        {group.title}
+                      </h3>
+                      <span className="tabular ml-auto rounded bg-canvas px-1.5 py-0.5 text-[11px] text-muted">
+                        {group.tasks.length}
+                      </span>
+                    </div>
+                    {tasksLoading ? (
+                      <div className="space-y-2 p-4">
+                        <div className="h-12 animate-pulse rounded-md bg-canvas" />
+                        <div className="h-12 animate-pulse rounded-md bg-canvas" />
+                      </div>
+                    ) : group.tasks.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-[12px] text-muted">
+                        {group.description.replace("Need", "Nothing needs")}
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-line">
+                        {group.tasks.slice(0, 5).map((task) => (
+                          <li key={task._id}>
+                            <Link
+                              to={`/app/workspaces/${task.workspaceId}/boards/${task.boardId}`}
+                              className="block px-4 py-3 transition-colors hover:bg-canvas"
+                            >
+                              <p className="truncate text-[13px] font-medium text-ink">
+                                {task.title}
+                              </p>
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <Badge
+                                  variant={priorityVariants[task.priority]}
+                                >
+                                  {priorityLabels[task.priority]}
+                                </Badge>
+                                <span className="truncate text-[11px] text-muted">
+                                  {task.workspaceName} / {task.boardName}
+                                </span>
+                              </div>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <section className="rounded-xl border border-line bg-surface">

@@ -1,6 +1,13 @@
 import express, {type Express} from "express";
 import cors from "cors";
-import {authRouter, workspaceRouter, projectRouter, boardRouter, invitationRouter} from "@/routes/index.js";
+import {
+    authRouter,
+    workspaceRouter,
+    projectRouter,
+    boardRouter,
+    invitationRouter,
+    dashboardRouter,
+} from "@/routes/index.js";
 import {errorHandler} from "@/middlewares/error.middleware.js";
 import cookieParser from "cookie-parser";
 import authMiddleware from "@/middlewares/auth.middleware.js";
@@ -39,6 +46,7 @@ app.use(cookieParser());
  * Routes
  */
 app.use("/auth", authRouter);
+app.use("/dashboard", authMiddleware, tenantMiddleware, dashboardRouter);
 app.use(
     "/workspaces",
     authMiddleware,

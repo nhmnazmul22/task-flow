@@ -24,6 +24,12 @@ export const createWorkspaceMember = async (
   return workspaceMember;
 };
 
+export const findActiveWorkspaceMembershipsByUser = async (
+    userId: string,
+): Promise<WorkspaceMemberDocument[]> => {
+    return await WorkspaceMemberModel.find({userId, isActive: true}).exec();
+};
+
 export const findWorkspaceMemberByQuery = async (
   query: Record<string, string>,
 ): Promise<WorkspaceMemberDocument | null> => {
