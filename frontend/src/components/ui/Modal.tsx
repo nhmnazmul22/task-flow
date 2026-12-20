@@ -7,6 +7,7 @@ type ModalProps = {
   children: ReactNode;
   footer?: ReactNode;
   onClose: () => void;
+  placement?: "center" | "right";
 };
 
 const FOCUSABLE_SELECTOR = [
@@ -18,8 +19,16 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-const Modal = ({ open, title, children, footer, onClose }: ModalProps) => {
+const Modal = ({
+  open,
+  title,
+  children,
+  footer,
+  onClose,
+  placement = "center",
+}: ModalProps) => {
   const titleId = useId();
+  const isDrawer = placement === "right";
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
@@ -92,7 +101,13 @@ const Modal = ({ open, title, children, footer, onClose }: ModalProps) => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center px-4 py-4 sm:items-center sm:py-8">
+    <div
+      className={
+        isDrawer
+          ? "fixed inset-0 z-50 flex justify-end"
+          : "fixed inset-0 z-50 flex items-end justify-center px-4 py-4 sm:items-center sm:py-8"
+      }
+    >
       <div
         className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]"
         onClick={onClose}
@@ -104,7 +119,11 @@ const Modal = ({ open, title, children, footer, onClose }: ModalProps) => {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-full w-full max-w-lg animate-pop flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lift outline-none"
+        className={
+          isDrawer
+            ? "relative flex h-full max-h-full w-full max-w-md animate-slide-in-right flex-col overflow-hidden rounded-none border-y-0 border-r-0 border-line bg-surface shadow-lift outline-none sm:rounded-l-xl"
+            : "relative flex max-h-full w-full max-w-lg animate-pop flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lift outline-none"
+        }
       >
         <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
           <h2

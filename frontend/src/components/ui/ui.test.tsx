@@ -160,4 +160,14 @@ describe("Modal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open modal" })).toHaveFocus();
   });
+
+  it("supports a right-side drawer placement", () => {
+    render(
+      <Modal open title="Task details" placement="right" onClose={vi.fn()}>
+        <p>Task content</p>
+      </Modal>,
+    );
+
+    expect(screen.getByRole("dialog")).toHaveClass("animate-slide-in-right");
+  });
 });

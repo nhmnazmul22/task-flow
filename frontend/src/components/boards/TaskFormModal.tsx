@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Input from "@/components/ui/Input";
@@ -13,11 +14,28 @@ import { taskService } from "@/services/task.service";
 import { columnStatusLabels, type BoardColumn } from "@/types/board";
 import {
   priorityLabels,
+  priorityVariants,
   TASK_PRIORITIES,
   type Task,
   type TaskPriority,
 } from "@/types/task";
 import { getMemberUser, type WorkspaceMember } from "@/types/workspace";
+
+const formatDateTime = (value?: string): string => {
+  if (!value) {
+    return "Unknown";
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "Unknown";
+  }
+
+  return date.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+};
 
 type TaskFormModalProps = {
   workspaceId: string;
@@ -56,6 +74,16 @@ const TaskFormModal = ({
   const assignableMembers = members
     .map((member) => getMemberUser(member))
     .filter((member): member is NonNullable<typeof member> => Boolean(member));
+
+  const assigneeName =
+    assignableMembers.find((member) => member._id === form.assignee)?.fullName ??
+    "Unassigned";
+  const statusColumn = columns.find((column) => column._id === form.columnId);
+  const createdByMember = members.find(
+    (member) => getMemberUser(member)?._id === task?.createdBy,
+  );
+  const createdByUser = createdByMember ? getMemberUser(createdByMember) : null;
+  const createdByName = createdByUser?.fullName ?? "Unknown";
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -127,12 +155,21 @@ const TaskFormModal = ({
     <>
       <Modal
         open
-        title={task ? "Edit task" : "New task"}
+        title={task ? "Task details" : "New task"}
+        placement={task ? "right" : "center"}
         onClose={onClose}
         footer={
-          <>
-            {task && (
-              <div className="mr-auto">
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {task ? (
+              <div className="text-[11px] leading-relaxed text-muted">
+                <p>Created by {createdByName} on {formatDateTime(task.createdAt)}</p>
+                <p>Last updated {formatDateTime(task.updatedAt)}</p>
+              </div>
+            ) : (
+              <span />
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {task && (
                 <Button
                   variant="ghost"
                   className="text-danger hover:bg-danger-tint hover:text-danger"
@@ -142,22 +179,63 @@ const TaskFormModal = ({
                   <Trash2 className="h-4 w-4" />
                   Delete
                 </Button>
-              </div>
-            )}
-            <Button variant="secondary" onClick={onClose} disabled={saving}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              form="task-form"
-              disabled={saving}
-            >
-              {saving ? "Saving..." : task ? "Save changes" : "Create task"}
-            </Button>
-          </>
+              )}
+              <Button variant="secondary" onClick={onClose} disabled={saving}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                form="task-form"
+                disabled={saving}
+              >
+                {saving ? "Saving..." : task ? "Save changes" : "Create task"}
+              </Button>
+            </div>
+          </div>
         }
       >
+        {task && (
+          <div className="mb-5 grid grid-cols-2 gap-3 rounded-lg border border-line bg-canvas/60 p-3">
+            <div>
+              <p className="text-[10px] font-medium tracking-wide text-muted uppercase">
+                Status
+              </p>
+              <p className="mt-1 text-[13px] font-medium text-ink">
+                {statusColumn
+                  ? columnStatusLabels[statusColumn.status]
+                  : "Unknown"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] font-medium tracking-wide text-muted uppercase">
+                Assignee
+              </p>
+              <p className="mt-1 truncate text-[13px] font-medium text-ink">
+                {assigneeName}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] font-medium tracking-wide text-muted uppercase">
+                Priority
+              </p>
+              <div className="mt-1">
+                <Badge variant={priorityVariants[form.priority]}>
+                  {priorityLabels[form.priority]}
+                </Badge>
+              </div>
+            </div>
+            <div>
+              <p className="text-[10px] font-medium tracking-wide text-muted uppercase">
+                Due date
+              </p>
+              <p className="mt-1 text-[13px] font-medium text-ink">
+                {form.dueDate || "Not set"}
+              </p>
+            </div>
+          </div>
+        )}
+
         <form id="task-form" onSubmit={handleSubmit} noValidate>
           <Input
             id="task-title"
