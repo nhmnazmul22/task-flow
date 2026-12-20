@@ -316,7 +316,7 @@ const BoardDetail = () => {
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <div className="h-48 animate-pulse rounded-xl border border-slate-200 bg-white" />
+        <div className="h-48 animate-pulse rounded-xl border border-line bg-surface" />
       </div>
     );
   }
@@ -331,9 +331,9 @@ const BoardDetail = () => {
           action={
             <Link
               to={`/app/workspaces/${workspaceId}/boards`}
-              className="inline-flex items-center gap-2 text-sm font-medium text-red-700 hover:underline"
+              className="inline-flex items-center gap-2 text-sm font-medium text-pine hover:underline"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="h-4 w-4" />
               Back to boards
             </Link>
           }
@@ -689,7 +689,7 @@ const BoardDetail = () => {
               </option>
             ))}
           </Select>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Each workflow status can appear once per board.
           </p>
         </form>

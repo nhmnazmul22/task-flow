@@ -7,8 +7,11 @@ const ProtectedRoute = () => {
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500">
-        Loading...
+      <div className="flex min-h-svh items-center justify-center bg-canvas">
+        <div className="flex items-center gap-3 text-sm text-muted">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-pine" />
+          Loading...
+        </div>
       </div>
     );
   }
