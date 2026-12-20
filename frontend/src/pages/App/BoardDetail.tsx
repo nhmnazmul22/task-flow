@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -7,6 +7,7 @@ import {
   KanbanSquare,
   Pencil,
   Plus,
+  Search,
   Trash2,
 } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
@@ -25,6 +26,12 @@ import { useBoard } from "@/hooks/useBoards";
 import { useBoardTasks } from "@/hooks/useBoardTasks";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { useWorkspace } from "@/hooks/useWorkspaces";
+import {
+  filterAndSortTasks,
+  hasBoardFilters,
+  readBoardFilters,
+  writeBoardFilters,
+} from "@/lib/boardFilters";
 import { boardColumnSchema, boardSchema } from "@/lib/boardValidation";
 import { canManageBoards } from "@/lib/roles";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
@@ -35,7 +42,12 @@ import {
   type BoardColumn,
   type BoardColumnStatus,
 } from "@/types/board";
-import { type Task, type TaskPriority } from "@/types/task";
+import {
+  priorityLabels,
+  TASK_PRIORITIES,
+  type Task,
+  type TaskPriority,
+} from "@/types/task";
 import { getMemberUser } from "@/types/workspace";
 
 const statusTone: Record<BoardColumnStatus, string> = {
@@ -55,6 +67,7 @@ const priorityTone: Record<TaskPriority, string> = {
 
 const BoardDetail = () => {
   const { workspaceId = "", boardId = "" } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { workspace } = useWorkspace(workspaceId);
@@ -68,6 +81,13 @@ const BoardDetail = () => {
     (member) => getMemberUser(member)?._id === user?._id,
   );
   const canManage = canManageBoards(currentMember?.role);
+  const filters = readBoardFilters(searchParams);
+
+  const updateFilters = (changes: Partial<typeof filters>) => {
+    setSearchParams(writeBoardFilters({ ...filters, ...changes }), {
+      replace: true,
+    });
+  };
   const {
     tasks,
     loading: tasksLoading,
@@ -366,6 +386,8 @@ const BoardDetail = () => {
     (total, column) => total + column.cards.length,
     0,
   );
+  const visibleTasks = filterAndSortTasks(tasks, filters, user?._id);
+  const filtersActive = hasBoardFilters(filters);
 
   return (
     <div className="mx-auto max-w-[1400px]">
@@ -422,6 +444,103 @@ const BoardDetail = () => {
         </div>
       )}
 
+      <section className="mb-5 rounded-xl border border-line bg-surface px-4 py-3">
+        <div className="grid gap-3 md:grid-cols-[1fr_180px_160px_auto] md:items-end">
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+            />
+            <Input
+              id="board-task-search"
+              label="Search tasks"
+              type="search"
+              placeholder="Search task titles"
+              value={filters.search}
+              onChange={(event) => updateFilters({ search: event.target.value })}
+              className="pl-9"
+              hideLabel
+            />
+          </div>
+
+          <Select
+            id="board-assignee-filter"
+            label="Filter by assignee"
+            value={filters.assignee}
+            onChange={(event) => updateFilters({ assignee: event.target.value })}
+            hideLabel
+          >
+            <option value="">All assignees</option>
+            {members.map((member) => {
+              const memberUser = getMemberUser(member);
+              if (!memberUser) {
+                return null;
+              }
+              return (
+                <option key={memberUser._id} value={memberUser._id}>
+                  {memberUser.fullName}
+                </option>
+              );
+            })}
+          </Select>
+
+          <Select
+            id="board-priority-filter"
+            label="Filter by priority"
+            value={filters.priority}
+            onChange={(event) => updateFilters({ priority: event.target.value })}
+            hideLabel
+          >
+            <option value="">All priorities</option>
+            {TASK_PRIORITIES.map((priority) => (
+              <option key={priority} value={priority}>
+                {priorityLabels[priority]}
+              </option>
+            ))}
+          </Select>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant={filters.mine ? "primary" : "secondary"}
+              size="sm"
+              aria-pressed={filters.mine}
+              onClick={() => updateFilters({ mine: !filters.mine })}
+            >
+              My tasks
+            </Button>
+            <Select
+              id="board-task-sort"
+              label="Sort tasks"
+              value={filters.sort}
+              onChange={(event) =>
+                updateFilters({ sort: event.target.value as typeof filters.sort })
+              }
+              className="w-32"
+              hideLabel
+            >
+              <option value="position">Board order</option>
+              <option value="priority">Priority</option>
+              <option value="dueDate">Due date</option>
+            </Select>
+          </div>
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
+          <span>
+            Showing {visibleTasks.length} of {tasks.length} tasks
+          </span>
+          {filtersActive && (
+            <button
+              type="button"
+              onClick={() => setSearchParams(new URLSearchParams(), { replace: true })}
+              className="font-medium text-pine hover:underline"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      </section>
+
       {board.columns.length === 0 ? (
         <EmptyState
           icon={KanbanSquare}
@@ -438,9 +557,9 @@ const BoardDetail = () => {
       ) : (
         <div className="no-scrollbar flex gap-3 overflow-x-auto pb-3">
           {board.columns.map((column, index) => {
-            const columnTasks = tasks
-              .filter((task) => task.columnId === column._id)
-              .sort((a, b) => a.position - b.position);
+            const columnTasks = visibleTasks.filter(
+              (task) => task.columnId === column._id,
+            );
 
             return (
               <section
