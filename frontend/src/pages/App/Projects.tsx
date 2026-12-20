@@ -148,8 +148,20 @@ const Projects = () => {
           {[0, 1].map((item) => (
             <div
               key={item}
-              className="h-36 animate-pulse rounded-xl border border-line bg-surface"
-            />
+              className="rounded-xl border border-line bg-surface p-4"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 animate-pulse rounded-md bg-line" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3.5 w-32 animate-pulse rounded bg-line" />
+                  <div className="h-3 w-20 animate-pulse rounded bg-line/70" />
+                </div>
+              </div>
+              <div className="mt-10 flex gap-2 border-t border-line pt-3">
+                <div className="h-6 w-20 animate-pulse rounded bg-line/70" />
+                <div className="h-6 w-16 animate-pulse rounded bg-line/70" />
+              </div>
+            </div>
           ))}
         </div>
       )}

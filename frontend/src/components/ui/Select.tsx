@@ -4,12 +4,14 @@ import { ChevronDown } from "lucide-react";
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
   error?: string;
+  hideLabel?: boolean;
 };
 
 const Select = ({
   label,
   id,
   error,
+  hideLabel = false,
   className = "",
   children,
   ...props
@@ -17,7 +19,7 @@ const Select = ({
   return (
     <div className="mb-4">
       <label
-        className="mb-1.5 block text-[13px] font-medium text-ink-soft"
+        className={`${hideLabel ? "sr-only" : "mb-1.5 block text-[13px] font-medium text-ink-soft"}`}
         htmlFor={id}
       >
         {label}

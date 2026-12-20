@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useParams } from "react-router";
-import { Mail, Pencil, UserPlus, Users } from "lucide-react";
+import { Mail, Pencil, Search, UserPlus, Users } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -27,6 +27,7 @@ import {
   assignableRoleValues,
   canManageMembers,
   getRoleLabel,
+  memberRoleDescriptions,
 } from "@/lib/roles";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { invitationService } from "@/services/invitation.service";
@@ -54,11 +55,39 @@ const Members = () => {
   const { workspace } = useWorkspace(workspaceId);
   const { members, loading, error, errorStatus, reload } =
     useWorkspaceMembers(workspaceId);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [memberStatus, setMemberStatus] = useState<"all" | "active" | "disabled">("all");
 
   const currentMember = members.find(
     (member) => getMemberUser(member)?._id === user?._id,
   );
   const canManage = canManageMembers(currentMember?.role);
+
+  const normalizedQuery = memberQuery.trim().toLowerCase();
+  const visibleMembers = members.filter((member) => {
+    if (memberStatus === "active" && !member.isActive) {
+      return false;
+    }
+    if (memberStatus === "disabled" && member.isActive) {
+      return false;
+    }
+
+    if (!normalizedQuery) {
+      return true;
+    }
+
+    const memberUser = getMemberUser(member);
+    const name = memberUser?.fullName ?? "";
+    const email = memberUser?.email ?? "";
+    const userId =
+      typeof member.userId === "string"
+        ? member.userId
+        : (member.userId?._id ?? "");
+
+    return [name, email, userId].some((value) =>
+      value.toLowerCase().includes(normalizedQuery),
+    );
+  });
   const {
     invitations,
     loading: invitationsLoading,
@@ -360,7 +389,24 @@ const Members = () => {
       />
 
       {loading && (
-        <div className="h-40 animate-pulse rounded-xl border border-line bg-surface" />
+        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="h-4 w-32 animate-pulse rounded bg-line" />
+            <div className="h-9 w-full animate-pulse rounded-lg bg-line/70 sm:w-72" />
+          </div>
+          <div className="divide-y divide-line">
+            {[0, 1, 2, 3].map((item) => (
+              <div key={item} className="flex items-center gap-3 px-5 py-4">
+                <div className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-line" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3.5 w-40 animate-pulse rounded bg-line" />
+                  <div className="h-3 w-56 animate-pulse rounded bg-line/70" />
+                </div>
+                <div className="h-6 w-20 animate-pulse rounded-md bg-line" />
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {!loading && error && (
@@ -369,10 +415,45 @@ const Members = () => {
 
       {!loading && !error && (
         <section className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+          <div className="flex flex-col gap-3 border-b border-line px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-[13px] font-medium text-ink-soft">
-              {members.length} member{members.length === 1 ? "" : "s"}
+              {visibleMembers.length} of {members.length} member
+              {members.length === 1 ? "" : "s"}
             </h2>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative sm:w-64">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+                />
+                <Input
+                  id="member-search"
+                  label="Search members"
+                  type="search"
+                  placeholder="Name, email, or ID"
+                  value={memberQuery}
+                  onChange={(event) => setMemberQuery(event.target.value)}
+                  className="pl-9"
+                  hideLabel
+                />
+              </div>
+              <Select
+                id="member-status-filter"
+                label="Filter by status"
+                value={memberStatus}
+                onChange={(event) =>
+                  setMemberStatus(
+                    event.target.value as "all" | "active" | "disabled",
+                  )
+                }
+                className="sm:w-36"
+                hideLabel
+              >
+                <option value="all">All statuses</option>
+                <option value="active">Active</option>
+                <option value="disabled">Disabled</option>
+              </Select>
+            </div>
           </div>
           {members.length === 0 ? (
             <div className="p-5">
@@ -389,6 +470,25 @@ const Members = () => {
                 }
               />
             </div>
+          ) : visibleMembers.length === 0 ? (
+            <div className="p-5">
+              <EmptyState
+                icon={Users}
+                title="No matching members"
+                description="Try a different name, email, ID, or status."
+                action={
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setMemberQuery("");
+                      setMemberStatus("all");
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                }
+              />
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
@@ -401,7 +501,7 @@ const Members = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {members.map((member) => {
+                  {visibleMembers.map((member) => {
                     const memberUser = getMemberUser(member);
                     const isSelf = memberUser?._id === user?._id;
                     const isOwner = member.role === "owner";
@@ -448,9 +548,6 @@ const Members = () => {
                               }
                               className="h-8 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/15"
                             >
-                              {member.role === "owner" && (
-                                <option value="owner">Owner</option>
-                              )}
                               {assignableRoleValues.map((role) => (
                                 <option key={role} value={role}>
                                   {getRoleLabel(role)}
@@ -665,7 +762,10 @@ const Members = () => {
             <option value="member">Member</option>
             <option value="admin">Admin</option>
           </Select>
-          <p className="text-xs text-muted">
+          <p className="mt-3 text-xs text-muted">
+            {memberRoleDescriptions[inviteForm.role]}
+          </p>
+          <p className="mt-1 text-xs text-muted">
             Separate multiple emails with commas, spaces, or new lines.
           </p>
         </form>
@@ -732,7 +832,10 @@ const Members = () => {
               </option>
             ))}
           </Select>
-          <p className="text-xs text-muted">
+          <p className="mt-3 text-xs text-muted">
+            {memberRoleDescriptions[addForm.role]}
+          </p>
+          <p className="mt-1 text-xs text-muted">
             Prefer invitations for people who are not in the workspace yet.
           </p>
         </form>

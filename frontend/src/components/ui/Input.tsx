@@ -3,13 +3,21 @@ import type { InputHTMLAttributes } from "react";
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   error?: string;
+  hideLabel?: boolean;
 };
 
-const Input = ({ label, id, error, className = "", ...props }: InputProps) => {
+const Input = ({
+  label,
+  id,
+  error,
+  hideLabel = false,
+  className = "",
+  ...props
+}: InputProps) => {
   return (
     <div className="mb-4">
       <label
-        className="mb-1.5 block text-[13px] font-medium text-ink-soft"
+        className={`${hideLabel ? "sr-only" : "mb-1.5 block text-[13px] font-medium text-ink-soft"}`}
         htmlFor={id}
       >
         {label}

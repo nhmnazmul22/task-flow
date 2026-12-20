@@ -9,6 +9,15 @@ export const memberRoleLabels: Record<MemberRole, string> = {
   member: "Member",
 };
 
+export const memberRoleDescriptions: Record<MemberRole, string> = {
+  owner: "Full control of the workspace, members, and settings.",
+  admin: "Manages members, projects, and boards across the workspace.",
+  project_manager: "Manages projects, boards, and project members.",
+  quality_assurance: "Manages boards and reviews work in QA stages.",
+  developer: "Works on assigned tasks and updates progress.",
+  member: "Views work and collaborates on assigned tasks.",
+};
+
 export const memberRoleValues: MemberRole[] = [
   "owner",
   "admin",

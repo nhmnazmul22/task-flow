@@ -315,8 +315,28 @@ const BoardDetail = () => {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl">
-        <div className="h-48 animate-pulse rounded-xl border border-line bg-surface" />
+      <div className="mx-auto max-w-[1400px]">
+        <div className="mb-6 space-y-3">
+          <div className="h-3 w-40 animate-pulse rounded bg-line" />
+          <div className="h-9 w-64 animate-pulse rounded bg-line/70" />
+          <div className="h-4 w-96 max-w-full animate-pulse rounded bg-line/60" />
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          {[0, 1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="space-y-2 rounded-xl border border-line bg-surface p-3"
+            >
+              <div className="h-4 w-24 animate-pulse rounded bg-line" />
+              {[0, 1].map((card) => (
+                <div
+                  key={card}
+                  className="h-20 animate-pulse rounded-lg bg-line/60"
+                />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
