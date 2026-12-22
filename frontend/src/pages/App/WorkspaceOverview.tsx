@@ -18,11 +18,14 @@ import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import { useWorkspace } from "@/hooks/useWorkspaces";
+import { canManageMembers, getRoleLabel } from "@/lib/roles";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { workspaceSchema } from "@/lib/workspaceValidation";
 import { workspaceService } from "@/services/workspace.service";
 import {
+  getMemberUser,
   getWorkspaceOwnerLabel,
   isWorkspaceOwner,
 } from "@/types/workspace";
@@ -33,6 +36,7 @@ const WorkspaceOverview = () => {
   const navigate = useNavigate();
   const { workspace, loading, error, errorStatus, reload } =
     useWorkspace(workspaceId);
+  const { members } = useWorkspaceMembers(workspaceId);
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -41,7 +45,11 @@ const WorkspaceOverview = () => {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const canManage = workspace ? isWorkspaceOwner(workspace, user?._id) : false;
+  const isOwner = workspace ? isWorkspaceOwner(workspace, user?._id) : false;
+  const currentMember = members.find(
+    (member) => getMemberUser(member)?._id === user?._id,
+  );
+  const canManage = isOwner || canManageMembers(currentMember?.role);
 
   const openEdit = () => {
     if (!workspace) {
@@ -179,22 +187,30 @@ const WorkspaceOverview = () => {
         breadcrumb={{ label: "Workspaces", to: "/app/workspaces" }}
         title={workspace.name}
         description={`Workspace /${workspace.slug}`}
-        meta={canManage ? <Badge variant="success">Owner</Badge> : undefined}
+        meta={
+          canManage ? (
+            <Badge variant="success">
+              {isOwner ? "Owner" : getRoleLabel(currentMember?.role ?? "admin")}
+            </Badge>
+          ) : undefined
+        }
         actions={
-          <>
-            <Button variant="secondary" onClick={openEdit}>
-              <Pencil className="h-4 w-4" />
-              Edit
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-danger hover:bg-danger-tint hover:text-danger"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete
-            </Button>
-          </>
+          canManage ? (
+            <>
+              <Button variant="secondary" onClick={openEdit}>
+                <Pencil className="h-4 w-4" />
+                Edit
+              </Button>
+              <Button
+                variant="ghost"
+                className="text-danger hover:bg-danger-tint hover:text-danger"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </Button>
+            </>
+          ) : undefined
         }
       />
 
@@ -235,7 +251,7 @@ const WorkspaceOverview = () => {
             { label: "Slug", value: `/${workspace.slug}` },
             {
               label: "Owner",
-              value: canManage ? "You" : getWorkspaceOwnerLabel(workspace.owner),
+              value: isOwner ? "You" : getWorkspaceOwnerLabel(workspace.owner),
             },
             {
               label: "Created",

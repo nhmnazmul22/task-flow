@@ -14,8 +14,17 @@ workspaceRouter.post(
     validationMiddleware(createWorkspaceSchema),
     WorkspaceController.createWorkspace,
 );
-workspaceRouter.put("/update/:id", validationMiddleware(updateWorkspaceSchema), WorkspaceController.updateWorkspace);
-workspaceRouter.delete("/delete/:id", WorkspaceController.deleteWorkspace);
+workspaceRouter.put(
+    "/update/:id",
+    workspaceOwnerOrAdminMiddleware,
+    validationMiddleware(updateWorkspaceSchema),
+    WorkspaceController.updateWorkspace,
+);
+workspaceRouter.delete(
+    "/delete/:id",
+    workspaceOwnerOrAdminMiddleware,
+    WorkspaceController.deleteWorkspace,
+);
 
 /**
  * Workspace Members
