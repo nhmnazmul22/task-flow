@@ -5,6 +5,7 @@ import type {
   LoginPayload,
   RegisterPayload,
   ResetPasswordPayload,
+  Organization,
   UpdateProfilePayload,
   User,
 } from "@/types/auth";
@@ -48,6 +49,20 @@ export const authService = {
 
   me() {
     return apiRequest<ApiResponse<User>>("/auth/me");
+  },
+
+  organizations() {
+    return apiRequest<ApiResponse<Organization[]>>("/auth/organizations");
+  },
+
+  switchOrganization(tenantId: string) {
+    return apiRequest<ApiResponse<{ tenantId: string }>>(
+      "/auth/switch-organization",
+      {
+        method: "POST",
+        body: { tenantId },
+      },
+    );
   },
 
   updateProfile(payload: UpdateProfilePayload) {

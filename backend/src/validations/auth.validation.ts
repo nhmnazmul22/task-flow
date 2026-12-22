@@ -42,6 +42,14 @@ export const sendVerifyEmailSchema = z.object({
 
 export type sendVerifyEmailType = z.infer<typeof sendVerifyEmailSchema>;
 
+export const switchOrganizationSchema = z.object({
+  tenantId: z.string().trim().min(1, "Organization id is required"),
+});
+
+export type switchOrganizationPayloadType = z.infer<
+  typeof switchOrganizationSchema
+>;
+
 export const passwordChangePayloadSchema = z
   .object({
     oldPassword: z.string().min(8, "Password must be at least 8 characters"),

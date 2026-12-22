@@ -8,6 +8,7 @@ import {
   passwordResetPayloadSchema,
   registerValidationSchema,
   sendVerifyEmailSchema,
+  switchOrganizationSchema,
   updateProfileSchema,
 } from "@/validations/auth.validation.js";
 import { multipartParser } from "@/middlewares/multipartParser.middleware.js";
@@ -48,6 +49,21 @@ authRouter.post(
   tokenVerifyMiddleware,
   asyncHandler(AuthController.verifyEmail),
 );
+authRouter.get(
+  "/organizations",
+  authMiddleware,
+  tenantMiddleware,
+  asyncHandler(AuthController.getOrganizations),
+);
+
+authRouter.post(
+  "/switch-organization",
+  authMiddleware,
+  tenantMiddleware,
+  validationMiddleware(switchOrganizationSchema),
+  asyncHandler(AuthController.switchOrganization),
+);
+
 authRouter.put(
   "/profile",
   authMiddleware,

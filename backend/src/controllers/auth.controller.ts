@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
 import * as AuthServices from "@/services/auth.service.js";
+import * as OrganizationService from "@/services/organization.service.js";
 import type { sendVerifyEmailType } from "@/validations/auth.validation.js";
-import type { IToken } from "@/types/auth.js";
+import type { IToken, TokenPayloadType } from "@/types/auth.js";
 import ResponseStatus from "@/config/status.js";
 
 export const register = async (req: Request, res: Response) => {
@@ -68,6 +69,32 @@ export const verifyEmail = async (req: Request, res: Response) => {
   return res.status(ResponseStatus.SUCCESS).json({
     success: true,
     message: "Email verification successful",
+    data: result,
+  });
+};
+
+export const getOrganizations = async (req: Request, res: Response) => {
+  const result = await OrganizationService.getOrganizations(
+    req?.authInfo?.userId ?? "",
+  );
+
+  return res.status(ResponseStatus.SUCCESS).json({
+    success: true,
+    message: "Organizations retrieved successfully",
+    data: result,
+  });
+};
+
+export const switchOrganization = async (req: Request, res: Response) => {
+  const result = await OrganizationService.switchOrganization(
+    res,
+    req.authInfo as TokenPayloadType,
+    req.body.tenantId,
+  );
+
+  return res.status(ResponseStatus.SUCCESS).json({
+    success: true,
+    message: "Organization switched successfully",
     data: result,
   });
 };

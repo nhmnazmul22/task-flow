@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import BrandMark from "@/components/common/BrandMark";
+import OrganizationSwitcher from "@/components/common/OrganizationSwitcher";
 import { useAuth } from "@/hooks/useAuth";
 import { assetUrl } from "@/lib/assets";
 
@@ -58,6 +59,10 @@ const AppLayout = () => {
             TaskFlow
           </span>
         </NavLink>
+      </div>
+
+      <div className="border-b border-line px-5 py-3">
+        <OrganizationSwitcher />
       </div>
 
       <nav
@@ -203,6 +208,10 @@ const AppLayout = () => {
             )}
           </NavLink>
         </header>
+
+        <div className="border-b border-line bg-surface px-4 py-2 lg:hidden">
+          <OrganizationSwitcher compact />
+        </div>
 
         <main id="main-content" className="px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
           <Outlet />
