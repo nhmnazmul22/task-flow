@@ -9,7 +9,10 @@ import {sendMail} from "@/lib/mail.js";
 import invitationEmail from "@/templates/emails/invitation.js";
 import {InvitationRoleEnum} from "@/types/invitation.js";
 import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
-import type {Request} from "express";
+import type {Request, Response} from "express";
+import {generateToken} from "@/lib/jwtToken.js";
+import {saveCookie} from "@/utils/cookies.js";
+import * as UserRepo from "@/repositories/user.repo.js";
 
 const INVITATION_VALIDITY_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -114,7 +117,7 @@ export const getWorkspaceInvitations = async (req: Request) => {
     return await InvitationRepo.findInvitationsByWorkspace(workspace._id.toString());
 };
 
-export const acceptInvitation = async (req: Request) => {
+export const acceptInvitation = async (req: Request, res: Response) => {
     const invitation = await InvitationRepo.findInvitationByTokenAcrossTenants(
         req.body.token,
     );
@@ -174,6 +177,15 @@ export const acceptInvitation = async (req: Request) => {
         const updatedInvitation = await InvitationRepo.updateInvitation(
             invitation._id.toString(),
             {acceptedAt: new Date()},
+        );
+
+        const {email, role} = req.authInfo!;
+        await UserRepo.updateOne({_id: userId}, {tenantId});
+
+        saveCookie(
+            res,
+            "authToken",
+            generateToken({userId, email, role, tenantId}),
         );
 
         return {invitation: updatedInvitation, member};

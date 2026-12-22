@@ -23,7 +23,7 @@ export const getWorkspaceInvitations = async (req: Request, res: Response) => {
 };
 
 export const acceptInvitation = async (req: Request, res: Response) => {
-    const result = await InvitationService.acceptInvitation(req);
+    const result = await InvitationService.acceptInvitation(req, res);
 
     return res.status(ResponseStatus.SUCCESS).json({
         success: true,

@@ -1,4 +1,4 @@
-import {getAuth} from "@/tests/helpers/auth.js";
+import {extractCookie, getAuth} from "@/tests/helpers/auth.js";
 import request from "supertest";
 import app from "@/app.js";
 import ResponseStatus from "@/config/status.js";
@@ -7,6 +7,7 @@ import {createNewWorkspace} from "@/tests/factory/workspace.factory.js";
 import {createNewWorkspaceMember} from "@/tests/factory/workspaceMember.factory.js";
 import {createUser} from "@/tests/factory/auth.factory.js";
 import InvitationModel from "@/models/invitationModel.js";
+import UserModel from "@/models/users.model.js";
 import WorkspaceMemberModel from "@/models/workspaceMember.model.js";
 import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
 
@@ -161,6 +162,43 @@ describe("Invitation acceptance testing", () => {
             .send({token});
 
         expectResponse(secondResponse, ResponseStatus.CONFLICT);
+    });
+
+    it("issues a session in the invitation tenant so cross-tenant invitees can access the workspace", async () => {
+        const crossTenantUser = await getAuth();
+        expect(String(crossTenantUser.userInfo.tenantId)).not.toBe(
+            String(userInfo.tenantId),
+        );
+
+        const email = crossTenantUser.userInfo.email;
+        await sendInvitations(workspace._id.toString(), [email]);
+        const token = await findInvitationToken(email);
+
+        const response = await request(app)
+            .post("/workspaces/invitations/accept")
+            .set("Cookie", [crossTenantUser.authCookies])
+            .set("content-type", "application/json")
+            .send({token});
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+
+        const authCookie = extractCookie(
+            response.headers["set-cookie"] as unknown as string[],
+            "authToken",
+        );
+        expect(authCookie).toBeTruthy();
+
+        const workspacesResponse = await request(app)
+            .get("/workspaces")
+            .set("Cookie", [authCookie]);
+
+        expectResponse(workspacesResponse, ResponseStatus.SUCCESS);
+        expect(
+            workspacesResponse.body.data.map((item: any) => item._id),
+        ).toContain(workspace._id.toString());
+
+        const updatedUser = await UserModel.findById(crossTenantUser.userInfo._id);
+        expect(String(updatedUser?.tenantId)).toBe(String(userInfo.tenantId));
     });
 
     it("rejects accepting an invitation sent to a different email", async () => {
