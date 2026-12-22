@@ -28,4 +28,16 @@ invitationRouter.get(
     InvitationController.getWorkspaceInvitations,
 );
 
+invitationRouter.post(
+    "/:id/invitations/:invitationId/resend",
+    workspaceOwnerOrAdminMiddleware,
+    InvitationController.resendInvitation,
+);
+
+invitationRouter.delete(
+    "/:id/invitations/:invitationId",
+    workspaceOwnerOrAdminMiddleware,
+    InvitationController.cancelInvitation,
+);
+
 export default invitationRouter;

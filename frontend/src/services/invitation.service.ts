@@ -24,6 +24,20 @@ export const invitationService = {
     );
   },
 
+  resend(workspaceId: string, invitationId: string) {
+    return apiRequest<ApiResponse<Invitation>>(
+      `/workspaces/${workspaceId}/invitations/${invitationId}/resend`,
+      { method: "POST" },
+    );
+  },
+
+  cancel(workspaceId: string, invitationId: string) {
+    return apiRequest<ApiResponse<{ invitationId: string }>>(
+      `/workspaces/${workspaceId}/invitations/${invitationId}`,
+      { method: "DELETE" },
+    );
+  },
+
   accept(token: string) {
     return apiRequest<ApiResponse<AcceptInvitationResult>>(
       "/workspaces/invitations/accept",

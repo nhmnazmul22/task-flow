@@ -91,15 +91,7 @@ export const sendInvitations = async (req: Request) => {
 
     await Promise.all(
         invitations.map((invitation) =>
-            sendMail(
-                invitation.email,
-                `You are invited to join ${workspace.name}`,
-                invitationEmail(
-                    workspace.name,
-                    buildInvitationUrl(invitation.token),
-                    invitation.role,
-                ),
-            ),
+            sendInvitationEmail(invitation, workspace.name),
         ),
     );
 
@@ -115,6 +107,77 @@ export const getWorkspaceInvitations = async (req: Request) => {
     const workspace = await findWorkspaceOrThrow(workspaceId);
 
     return await InvitationRepo.findInvitationsByWorkspace(workspace._id.toString());
+};
+
+const findPendingWorkspaceInvitation = async (
+    workspaceId: string,
+    invitationId: string,
+) => {
+    const invitation = await InvitationRepo.findInvitationById(invitationId);
+
+    if (
+        !invitation ||
+        invitation.workspace.toString() !== workspaceId ||
+        invitation.acceptedAt
+    ) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Pending invitation not found");
+    }
+
+    return invitation;
+};
+
+const sendInvitationEmail = async (invitation: {
+    email: string;
+    role: InvitationRoleEnum;
+    token: string;
+}, workspaceName: string) => {
+    await sendMail(
+        invitation.email,
+        `You are invited to join ${workspaceName}`,
+        invitationEmail(
+            workspaceName,
+            buildInvitationUrl(invitation.token),
+            invitation.role,
+        ),
+    );
+};
+
+export const resendInvitation = async (req: Request) => {
+    const workspaceId = req.params.id as string;
+    const workspace = await findWorkspaceOrThrow(workspaceId);
+    const invitation = await findPendingWorkspaceInvitation(
+        workspaceId,
+        req.params.invitationId as string,
+    );
+
+    const updated = await InvitationRepo.updateInvitation(
+        invitation._id.toString(),
+        {
+            token: generateCryptoToken(),
+            expiresAt: new Date(Date.now() + INVITATION_VALIDITY_MS),
+        },
+    );
+
+    if (!updated) {
+        throw new AppError(ResponseStatus.NOT_FOUND, "Pending invitation not found");
+    }
+
+    await sendInvitationEmail(updated, workspace.name);
+
+    return updated;
+};
+
+export const cancelInvitation = async (req: Request) => {
+    const workspaceId = req.params.id as string;
+    await findWorkspaceOrThrow(workspaceId);
+    const invitation = await findPendingWorkspaceInvitation(
+        workspaceId,
+        req.params.invitationId as string,
+    );
+
+    await InvitationRepo.deleteInvitation(invitation._id.toString());
+
+    return {invitationId: invitation._id.toString()};
 };
 
 export const acceptInvitation = async (req: Request, res: Response) => {

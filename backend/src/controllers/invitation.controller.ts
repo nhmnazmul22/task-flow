@@ -22,6 +22,26 @@ export const getWorkspaceInvitations = async (req: Request, res: Response) => {
     });
 };
 
+export const resendInvitation = async (req: Request, res: Response) => {
+    const result = await InvitationService.resendInvitation(req);
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Invitation resent successfully",
+        data: result,
+    });
+};
+
+export const cancelInvitation = async (req: Request, res: Response) => {
+    const result = await InvitationService.cancelInvitation(req);
+
+    return res.status(ResponseStatus.SUCCESS).json({
+        success: true,
+        message: "Invitation cancelled successfully",
+        data: result,
+    });
+};
+
 export const acceptInvitation = async (req: Request, res: Response) => {
     const result = await InvitationService.acceptInvitation(req, res);
 

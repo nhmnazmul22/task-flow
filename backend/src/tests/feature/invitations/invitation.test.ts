@@ -258,3 +258,116 @@ describe("Invitation acceptance testing", () => {
         expectResponse(response, ResponseStatus.CONFLICT);
     });
 });
+
+describe("Pending invitation management testing", () => {
+    const createPendingInvitation = async (prefix: string) => {
+        const email = uniqueEmail(prefix);
+        const response = await sendInvitations(workspace._id.toString(), [email]);
+        expectResponse(response, ResponseStatus.CREATED);
+
+        return response.body.data.invitations[0] as {
+            _id: string;
+            email: string;
+            token: string;
+        };
+    };
+
+    it("resends a pending invitation with a fresh token", async () => {
+        const invitation = await createPendingInvitation("resend");
+
+        const response = await request(app)
+            .post(
+                `/workspaces/${workspace._id}/invitations/${invitation._id}/resend`,
+            )
+            .set("Cookie", [authCookies]);
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+
+        const refreshed = await InvitationModel.collection.findOne({
+            _id: new mongoose.Types.ObjectId(invitation._id),
+        });
+        expect(refreshed?.token).not.toBe(invitation.token);
+        expect(refreshed?.acceptedAt).toBeNull();
+    });
+
+    it("cancels a pending invitation", async () => {
+        const invitation = await createPendingInvitation("cancel");
+
+        const response = await request(app)
+            .delete(`/workspaces/${workspace._id}/invitations/${invitation._id}`)
+            .set("Cookie", [authCookies]);
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+
+        const listResponse = await request(app)
+            .get(`/workspaces/${workspace._id}/invitations`)
+            .set("Cookie", [authCookies]);
+
+        expectResponse(listResponse, ResponseStatus.SUCCESS);
+        expect(
+            listResponse.body.data.map((item: any) => item._id),
+        ).not.toContain(invitation._id);
+    });
+
+    it("rejects resending or cancelling an accepted invitation", async () => {
+        const invitation = await createPendingInvitation("accepted-action");
+        const token = invitation.token;
+        const accepter = await getAuth();
+
+        await InvitationModel.collection.updateOne(
+            {_id: new mongoose.Types.ObjectId(invitation._id)},
+            {$set: {email: accepter.userInfo.email}},
+        );
+
+        const acceptResponse = await request(app)
+            .post("/workspaces/invitations/accept")
+            .set("Cookie", [accepter.authCookies])
+            .set("content-type", "application/json")
+            .send({token});
+        expectResponse(acceptResponse, ResponseStatus.SUCCESS);
+
+        const resendResponse = await request(app)
+            .post(
+                `/workspaces/${workspace._id}/invitations/${invitation._id}/resend`,
+            )
+            .set("Cookie", [authCookies]);
+        expectResponse(resendResponse, ResponseStatus.NOT_FOUND);
+
+        const cancelResponse = await request(app)
+            .delete(`/workspaces/${workspace._id}/invitations/${invitation._id}`)
+            .set("Cookie", [authCookies]);
+        expectResponse(cancelResponse, ResponseStatus.NOT_FOUND);
+    });
+
+    it("rejects resending or cancelling from a regular member", async () => {
+        const invitation = await createPendingInvitation("member-denied");
+        const owner = await createUser();
+
+        const sideWorkspace = await createNewWorkspace({
+            owner: owner._id.toString(),
+            tenant: userInfo.tenantId as string,
+            slug: `invitation-manage-${Date.now()}`,
+        });
+
+        await createNewWorkspaceMember({
+            tenantId: userInfo.tenantId as string,
+            workspaceId: sideWorkspace._id.toString(),
+            userId: userInfo._id.toString(),
+            role: WorkspaceMemberRoleEnum.MEMBER,
+        });
+
+        const resendResponse = await request(app)
+            .post(
+                `/workspaces/${sideWorkspace._id}/invitations/${invitation._id}/resend`,
+            )
+            .set("Cookie", [authCookies]);
+        expectResponse(resendResponse, ResponseStatus.FORBIDDEN);
+
+        const cancelResponse = await request(app)
+            .delete(
+                `/workspaces/${sideWorkspace._id}/invitations/${invitation._id}`,
+            )
+            .set("Cookie", [authCookies]);
+        expectResponse(cancelResponse, ResponseStatus.FORBIDDEN);
+    });
+});

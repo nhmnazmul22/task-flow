@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useParams } from "react-router";
-import { Mail, Pencil, Search, UserPlus, Users } from "lucide-react";
+import { Mail, Pencil, RotateCw, Search, Trash2, UserPlus, Users } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -34,6 +34,7 @@ import { invitationService } from "@/services/invitation.service";
 import { workspaceMemberService } from "@/services/workspaceMember.service";
 import {
   getInvitationStatus,
+  type Invitation,
   type InvitationRole,
 } from "@/types/invitation";
 import {
@@ -131,6 +132,9 @@ const Members = () => {
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceMember | null>(
     null,
   );
+  const [invitationBusyId, setInvitationBusyId] = useState<string | null>(null);
+  const [cancelInvitationTarget, setCancelInvitationTarget] =
+    useState<Invitation | null>(null);
 
   const openInvite = () => {
     setInviteForm({ emails: "", role: "member" });
@@ -172,6 +176,58 @@ const Members = () => {
       );
     } finally {
       setInviting(false);
+    }
+  };
+
+  const handleResendInvitation = async (invitationId: string) => {
+    setInvitationBusyId(invitationId);
+    try {
+      const response = await invitationService.resend(workspaceId, invitationId);
+      if (!response.success) {
+        toast.error(response.message);
+        return;
+      }
+
+      toast.success("Invitation resent");
+      await reloadInvitations();
+    } catch (resendError) {
+      toast.error(
+        resendError instanceof Error
+          ? resendError.message
+          : "Invitation could not be resent",
+      );
+    } finally {
+      setInvitationBusyId(null);
+    }
+  };
+
+  const handleCancelInvitation = async () => {
+    if (!cancelInvitationTarget) {
+      return;
+    }
+
+    setInvitationBusyId(cancelInvitationTarget._id);
+    try {
+      const response = await invitationService.cancel(
+        workspaceId,
+        cancelInvitationTarget._id,
+      );
+      if (!response.success) {
+        toast.error(response.message);
+        return;
+      }
+
+      toast.success("Invitation cancelled");
+      setCancelInvitationTarget(null);
+      await reloadInvitations();
+    } catch (cancelError) {
+      toast.error(
+        cancelError instanceof Error
+          ? cancelError.message
+          : "Invitation could not be cancelled",
+      );
+    } finally {
+      setInvitationBusyId(null);
     }
   };
 
@@ -684,11 +740,13 @@ const Members = () => {
                       <th className="px-5 py-3">Role</th>
                       <th className="px-5 py-3">Status</th>
                       <th className="px-5 py-3">Sent</th>
+                      <th className="px-5 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {invitations.map((invitation) => {
                       const status = getInvitationStatus(invitation);
+                      const busy = invitationBusyId === invitation._id;
                       return (
                         <tr key={invitation._id} className="hover:bg-canvas/50">
                           <td className="px-5 py-3.5 text-ink">
@@ -708,6 +766,37 @@ const Members = () => {
                                   invitation.createdAt,
                                 ).toLocaleDateString()
                               : "Not recorded"}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            {status === "pending" && (
+                              <div className="flex justify-end gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    handleResendInvitation(invitation._id)
+                                  }
+                                  disabled={Boolean(invitationBusyId)}
+                                  aria-label={`Resend invitation to ${invitation.email}`}
+                                >
+                                  <RotateCw className="h-3.5 w-3.5" />
+                                  {busy ? "Working..." : "Resend"}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-danger hover:bg-danger-tint hover:text-danger"
+                                  onClick={() =>
+                                    setCancelInvitationTarget(invitation)
+                                  }
+                                  disabled={Boolean(invitationBusyId)}
+                                  aria-label={`Cancel invitation to ${invitation.email}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Cancel
+                                </Button>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -998,6 +1087,16 @@ const Members = () => {
         loading={Boolean(busyId)}
         onConfirm={handleDelete}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(cancelInvitationTarget)}
+        title="Cancel invitation"
+        message={`Cancel the invitation to ${cancelInvitationTarget?.email ?? "this person"}? They will no longer be able to accept it.`}
+        confirmLabel="Cancel invitation"
+        loading={Boolean(invitationBusyId)}
+        onConfirm={handleCancelInvitation}
+        onClose={() => setCancelInvitationTarget(null)}
       />
     </div>
   );

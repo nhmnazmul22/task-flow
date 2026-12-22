@@ -33,6 +33,12 @@ export const findInvitationsByWorkspace = async (
         .exec();
 };
 
+export const findInvitationById = async (
+    invitationId: string,
+): Promise<InvitationDocument | null> => {
+    return await InvitationModel.findById(invitationId).exec();
+};
+
 export const updateInvitation = async (
     invitationId: string,
     data: Partial<InvitationType>,
@@ -41,6 +47,12 @@ export const updateInvitation = async (
         returnDocument: "after",
         new: true,
     }).exec();
+};
+
+export const deleteInvitation = async (
+    invitationId: string,
+): Promise<InvitationDocument | null> => {
+    return await InvitationModel.findByIdAndDelete(invitationId).exec();
 };
 
 /**
