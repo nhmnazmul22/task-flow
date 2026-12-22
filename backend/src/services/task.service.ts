@@ -5,7 +5,15 @@ import {AppError} from "@/errors/appError.js";
 import ResponseStatus from "@/config/status.js";
 import {getTenantId} from "@/lib/asyncStore.js";
 import type {TaskDocument} from "@/types/task.js";
+import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
 import type {Request} from "express";
+
+const taskManagerRoles = [
+    WorkspaceMemberRoleEnum.OWNER,
+    WorkspaceMemberRoleEnum.ADMIN,
+    WorkspaceMemberRoleEnum.PROJECT_MANAGER,
+    WorkspaceMemberRoleEnum.QUALITY_ASSURANCE,
+];
 
 const findBoardInWorkspaceOrThrow = async (req: Request) => {
     const workspaceId = req.params.id as string;
@@ -110,6 +118,23 @@ export const updateTask = async (req: Request) => {
     const board = await findBoardInWorkspaceOrThrow(req);
     const boardId = board._id.toString();
     const task = await findTaskInBoardOrThrow(boardId, req.params.taskId as string);
+
+    const member = req.workspaceMember;
+    const isManager = Boolean(member && taskManagerRoles.includes(member.role));
+    const isColumnMoveOnly = Object.keys(req.body).every(
+        (key) => key === "columnId",
+    );
+    const isAssigned = Boolean(
+        member && task.assignee?.toString() === member.userId,
+    );
+
+    if (!isManager && !isColumnMoveOnly && !isAssigned) {
+        throw new AppError(
+            ResponseStatus.FORBIDDEN,
+            "Only the assignee or a board manager can edit this task",
+        );
+    }
+
     const currentColumnId = task.columnId.toString();
     const targetColumnId = req.body.columnId as string | undefined;
 

@@ -9,6 +9,7 @@ import {tenantContext} from "@/lib/asyncStore.js";
 import {WorkspaceMemberRoleEnum} from "@/types/workspace.js";
 import BoardModel from "@/models/board.model.js";
 import {BoardColumnModel} from "@/models/board-column.model.js";
+import TaskModel from "@/models/task.model.js";
 
 let authCookies: string;
 let userInfo: any;
@@ -287,5 +288,139 @@ describe("Task role-based access testing", () => {
             .send({title: "PM task", columnId: side.column._id.toString()});
 
         expectResponse(response, ResponseStatus.CREATED);
+    });
+});
+
+describe("Regular member task access testing", () => {
+    const createSideTask = async (
+        side: Awaited<ReturnType<typeof createSideBoard>>,
+        assignee?: string,
+    ) =>
+        tenantContext.run(
+            {
+                tenantId: userInfo.tenantId as string,
+                userId: side.workspace.owner.toString(),
+            },
+            async () =>
+                TaskModel.create({
+                    tenant: userInfo.tenantId,
+                    workspaceId: side.workspace._id.toString(),
+                    boardId: side.board._id.toString(),
+                    columnId: side.column._id.toString(),
+                    title: "Member task",
+                    status: "backlog",
+                    priority: "medium",
+                    assignee: assignee ?? null,
+                    createdBy: side.workspace.owner.toString(),
+                    position: 0,
+                }),
+        );
+
+    const createSecondColumn = async (
+        side: Awaited<ReturnType<typeof createSideBoard>>,
+    ) =>
+        tenantContext.run(
+            {
+                tenantId: userInfo.tenantId as string,
+                userId: side.workspace.owner.toString(),
+            },
+            async () =>
+                BoardColumnModel.create({
+                    tenant: userInfo.tenantId,
+                    boardId: side.board._id.toString(),
+                    title: "in progress",
+                    status: "inProgress",
+                    cards: [],
+                    position: 1,
+                }),
+        );
+
+    it("lets a regular member list and open tasks", async () => {
+        const side = await createSideBoard(WorkspaceMemberRoleEnum.MEMBER);
+        const task = await createSideTask(side);
+
+        const listResponse = await request(app)
+            .get(`/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks`)
+            .set("Cookie", [authCookies]);
+
+        expectResponse(listResponse, ResponseStatus.SUCCESS);
+        expect(listResponse.body.data.map((item: any) => item._id)).toContain(
+            task._id.toString(),
+        );
+
+        const getResponse = await request(app)
+            .get(
+                `/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks/${task._id}`,
+            )
+            .set("Cookie", [authCookies]);
+
+        expectResponse(getResponse, ResponseStatus.SUCCESS);
+        expect(getResponse.body.data.title).toBe("Member task");
+    });
+
+    it("lets a regular member move a task between columns", async () => {
+        const side = await createSideBoard(WorkspaceMemberRoleEnum.MEMBER);
+        const task = await createSideTask(side);
+        const targetColumn = await createSecondColumn(side);
+
+        const response = await request(app)
+            .put(
+                `/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks/${task._id}`,
+            )
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({columnId: targetColumn._id.toString()});
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+        expect(response.body.data.status).toBe("inProgress");
+        expect(response.body.data.columnId).toBe(targetColumn._id.toString());
+    });
+
+    it("lets an assigned member edit task details but rejects unassigned edits", async () => {
+        const side = await createSideBoard(WorkspaceMemberRoleEnum.DEVELOPER);
+        const assignedTask = await createSideTask(side, userInfo._id.toString());
+        const unassignedTask = await createSideTask(side);
+
+        const allowed = await request(app)
+            .put(
+                `/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks/${assignedTask._id}`,
+            )
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({title: "Updated by assignee"});
+
+        expectResponse(allowed, ResponseStatus.SUCCESS);
+        expect(allowed.body.data.title).toBe("Updated by assignee");
+
+        const denied = await request(app)
+            .put(
+                `/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks/${unassignedTask._id}`,
+            )
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({title: "Unauthorized edit"});
+
+        expectResponse(denied, ResponseStatus.FORBIDDEN);
+    });
+
+    it("keeps task creation and deletion restricted to managers", async () => {
+        const side = await createSideBoard(WorkspaceMemberRoleEnum.MEMBER);
+        const task = await createSideTask(side);
+
+        const createResponse = await request(app)
+            .post(`/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks`)
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({title: "Denied", columnId: side.column._id.toString()});
+
+        expectResponse(createResponse, ResponseStatus.FORBIDDEN);
+
+        const deleteResponse = await request(app)
+            .delete(
+                `/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks/${task._id}`,
+            )
+            .set("Cookie", [authCookies]);
+
+        expectResponse(deleteResponse, ResponseStatus.FORBIDDEN);
     });
 });

@@ -2,11 +2,14 @@ import {Router} from "express";
 import * as TaskController from "@/controllers/task.controller.js";
 import {validationMiddleware} from "@/middlewares/validation.middleware.js";
 import {createTaskSchema, updateTaskSchema} from "@/validations/task.validation.js";
-import {workspaceBoardManagerMiddleware} from "@/middlewares/rbac.middleware.js";
+import {
+    workspaceBoardManagerMiddleware,
+    workspaceMemberOnlyMiddleware,
+} from "@/middlewares/rbac.middleware.js";
 
 const taskRouter = Router({mergeParams: true});
 
-taskRouter.get("/", workspaceBoardManagerMiddleware, TaskController.getBoardTasks);
+taskRouter.get("/", workspaceMemberOnlyMiddleware, TaskController.getBoardTasks);
 
 taskRouter.post(
     "/",
@@ -17,13 +20,13 @@ taskRouter.post(
 
 taskRouter.get(
     "/:taskId",
-    workspaceBoardManagerMiddleware,
+    workspaceMemberOnlyMiddleware,
     TaskController.getTask,
 );
 
 taskRouter.put(
     "/:taskId",
-    workspaceBoardManagerMiddleware,
+    workspaceMemberOnlyMiddleware,
     validationMiddleware(updateTaskSchema),
     TaskController.updateTask,
 );

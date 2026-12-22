@@ -18,6 +18,7 @@ import {
   TASK_PRIORITIES,
   type Task,
   type TaskPriority,
+  type UpdateTaskPayload,
 } from "@/types/task";
 import { getMemberUser, type WorkspaceMember } from "@/types/workspace";
 
@@ -44,6 +45,8 @@ type TaskFormModalProps = {
   members: WorkspaceMember[];
   task: Task | null;
   defaultColumnId: string;
+  canManage: boolean;
+  currentUserId?: string;
   onSaved: () => Promise<void> | void;
   onClose: () => void;
 };
@@ -55,9 +58,14 @@ const TaskFormModal = ({
   members,
   task,
   defaultColumnId,
+  canManage,
+  currentUserId,
   onSaved,
   onClose,
 }: TaskFormModalProps) => {
+  const canEditDetails =
+    canManage ||
+    Boolean(task && task.assignee && task.assignee === currentUserId);
   const [form, setForm] = useState({
     title: task?.title ?? "",
     description: task?.description ?? "",
@@ -102,11 +110,14 @@ const TaskFormModal = ({
       assignee: result.data.assignee || undefined,
       dueDate: result.data.dueDate || undefined,
     };
+    const updatePayload: UpdateTaskPayload = canEditDetails
+      ? payload
+      : { columnId: payload.columnId };
 
     setSaving(true);
     try {
       const response = task
-        ? await taskService.update(workspaceId, boardId, task._id, payload)
+        ? await taskService.update(workspaceId, boardId, task._id, updatePayload)
         : await taskService.create(workspaceId, boardId, payload);
 
       if (!response.success) {
@@ -169,7 +180,7 @@ const TaskFormModal = ({
               <span />
             )}
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {task && (
+              {task && canManage && (
                 <Button
                   variant="ghost"
                   className="text-danger hover:bg-danger-tint hover:text-danger"
@@ -195,6 +206,13 @@ const TaskFormModal = ({
           </div>
         }
       >
+        {task && !canEditDetails && (
+          <p className="mb-4 rounded-lg border border-line bg-canvas/60 px-3 py-2 text-[12px] text-muted">
+            You can move this card between columns. Only the assignee or a board
+            manager can edit its details.
+          </p>
+        )}
+
         {task && (
           <div className="mb-5 grid grid-cols-2 gap-3 rounded-lg border border-line bg-canvas/60 p-3">
             <div>
@@ -251,6 +269,7 @@ const TaskFormModal = ({
               });
             }}
             error={errors.title}
+            disabled={!canEditDetails}
             required
           />
           <Textarea
@@ -261,6 +280,7 @@ const TaskFormModal = ({
             onChange={(event) =>
               setForm((prev) => ({ ...prev, description: event.target.value }))
             }
+            disabled={!canEditDetails}
           />
           <Select
             id="task-column"
@@ -286,6 +306,7 @@ const TaskFormModal = ({
                 priority: event.target.value as TaskPriority,
               }))
             }
+            disabled={!canEditDetails}
           >
             {TASK_PRIORITIES.map((priority) => (
               <option key={priority} value={priority}>
@@ -300,6 +321,7 @@ const TaskFormModal = ({
             onChange={(event) =>
               setForm((prev) => ({ ...prev, assignee: event.target.value }))
             }
+            disabled={!canEditDetails}
           >
             <option value="">Unassigned</option>
             {assignableMembers.map((member) => (
@@ -316,6 +338,7 @@ const TaskFormModal = ({
             onChange={(event) =>
               setForm((prev) => ({ ...prev, dueDate: event.target.value }))
             }
+            disabled={!canEditDetails}
           />
         </form>
       </Modal>

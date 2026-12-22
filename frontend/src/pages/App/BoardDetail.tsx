@@ -96,7 +96,7 @@ const BoardDetail = () => {
     error: tasksError,
     errorStatus: tasksErrorStatus,
     reload: reloadTasks,
-  } = useBoardTasks(workspaceId, boardId, canManage);
+  } = useBoardTasks(workspaceId, boardId, true);
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [boardName, setBoardName] = useState("");
@@ -440,16 +440,7 @@ const BoardDetail = () => {
         }
       />
 
-      {!canManage && (
-        <div className="mb-5 rounded-lg border border-line bg-surface px-4 py-3">
-          <p className="text-[13px] leading-relaxed text-ink-soft">
-            Your workspace role can view this board but cannot open task
-            details. Ask an owner or admin for a board management role.
-          </p>
-        </div>
-      )}
-
-      {canManage && tasksError && (
+      {tasksError && (
         <div className="mb-5">
           <ErrorState
             message={tasksError}
@@ -892,6 +883,8 @@ const BoardDetail = () => {
           members={members}
           task={taskModal.task}
           defaultColumnId={taskModal.columnId}
+          canManage={canManage}
+          currentUserId={user?._id}
           onSaved={refreshBoardAndTasks}
           onClose={() => setTaskModal(null)}
         />
