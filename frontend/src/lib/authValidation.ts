@@ -15,6 +15,12 @@ export const signupSchema = z.object({
 
 export type SignupFormData = z.infer<typeof signupSchema>;
 
+export const profileSchema = z.object({
+  fullName: z.string().trim().min(1, "Full name is required"),
+});
+
+export type ProfileFormData = z.infer<typeof profileSchema>;
+
 export const forgotPasswordSchema = z.object({
   email: z.email("Enter a valid email address"),
 });

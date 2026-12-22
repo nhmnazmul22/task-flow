@@ -19,6 +19,15 @@ export const registerValidationSchema = z.object({
 
 export type registerDataType = z.infer<typeof registerValidationSchema>;
 
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(1, "Full name is required").optional(),
+  files: z.object({
+    avatar: z.array(uploadedFileSchema).max(1).optional(),
+  }).optional(),
+});
+
+export type updateProfileDataType = z.infer<typeof updateProfileSchema>;
+
 export const loginValidationSchema = z.object({
   email: z.email(),
   password: z.string().min(8, "Password must be at least 8 characters"),

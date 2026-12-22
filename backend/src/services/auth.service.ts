@@ -5,6 +5,7 @@ import type {
   passwordResetPayloadType,
   registerDataType,
   sendVerifyEmailType,
+  updateProfileDataType,
 } from "@/validations/auth.validation.js";
 import type {UserType} from "@/types/users.js";
 import * as UserRepository from "@/repositories/user.repo.js";
@@ -167,6 +168,42 @@ export const getProfile = async (userId: string) => {
 
     const { password: _password, ...profile } = user.toObject();
     return profile;
+};
+
+export const updateProfile = async (
+    userId: string,
+    payload: updateProfileDataType,
+) => {
+    const newAvatar = payload.files?.avatar?.[0]?.path;
+    const uploadedFiles = newAvatar ? [newAvatar] : [];
+
+    try {
+        const currentUser = await UserRepository.findUserById(userId);
+        if (!currentUser) {
+            throw new AppError(ResponseStatus.NOT_FOUND, "User not found");
+        }
+
+        const data: Partial<UserType> = {};
+        if (payload.fullName) {
+            data.fullName = payload.fullName;
+        }
+        if (newAvatar) {
+            data.avatarUrl = newAvatar;
+        }
+
+        await UserRepository.updateOne({_id: userId}, data);
+
+        if (newAvatar && currentUser.avatarUrl && currentUser.avatarUrl !== newAvatar) {
+            await removeFiles([currentUser.avatarUrl]);
+        }
+
+        return await getProfile(userId);
+    } catch (error) {
+        if (uploadedFiles.length > 0) {
+            await removeFiles(uploadedFiles);
+        }
+        throw error;
+    }
 };
 
 export const sendMailForVerify = async ({

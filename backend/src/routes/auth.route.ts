@@ -8,6 +8,7 @@ import {
   passwordResetPayloadSchema,
   registerValidationSchema,
   sendVerifyEmailSchema,
+  updateProfileSchema,
 } from "@/validations/auth.validation.js";
 import { multipartParser } from "@/middlewares/multipartParser.middleware.js";
 import authMiddleware from "@/middlewares/auth.middleware.js";
@@ -47,6 +48,15 @@ authRouter.post(
   tokenVerifyMiddleware,
   asyncHandler(AuthController.verifyEmail),
 );
+authRouter.put(
+  "/profile",
+  authMiddleware,
+  tenantMiddleware,
+  multipartParser,
+  validationMiddleware(updateProfileSchema),
+  asyncHandler(AuthController.updateProfile),
+);
+
 authRouter.post(
   "/change-password",
   authMiddleware,

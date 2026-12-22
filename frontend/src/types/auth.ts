@@ -25,6 +25,11 @@ export type RegisterPayload = {
   avatar?: File | null;
 };
 
+export type UpdateProfilePayload = {
+  fullName: string;
+  avatar?: File | null;
+};
+
 export type ChangePasswordPayload = {
   oldPassword: string;
   newPassword: string;

@@ -72,6 +72,19 @@ export const verifyEmail = async (req: Request, res: Response) => {
   });
 };
 
+export const updateProfile = async (req: Request, res: Response) => {
+  const result = await AuthServices.updateProfile(
+    req?.authInfo?.userId ?? "",
+    req.body,
+  );
+
+  return res.status(ResponseStatus.SUCCESS).json({
+    success: true,
+    message: "Profile updated successfully",
+    data: result,
+  });
+};
+
 export const changePassword = async (req: Request, res: Response) => {
   const result = await AuthServices.changePassword(
     req?.authInfo?.userId ?? "",

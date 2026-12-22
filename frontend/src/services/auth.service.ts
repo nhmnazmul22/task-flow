@@ -5,6 +5,7 @@ import type {
   LoginPayload,
   RegisterPayload,
   ResetPasswordPayload,
+  UpdateProfilePayload,
   User,
 } from "@/types/auth";
 
@@ -47,6 +48,19 @@ export const authService = {
 
   me() {
     return apiRequest<ApiResponse<User>>("/auth/me");
+  },
+
+  updateProfile(payload: UpdateProfilePayload) {
+    const formData = new FormData();
+    formData.append("fullName", payload.fullName);
+    if (payload.avatar) {
+      formData.append("avatar", payload.avatar);
+    }
+
+    return apiRequest<ApiResponse<User>>("/auth/profile", {
+      method: "PUT",
+      body: formData,
+    });
   },
 
   sendVerificationEmail(payload: { email: string; name?: string }) {
