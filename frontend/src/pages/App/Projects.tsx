@@ -251,10 +251,18 @@ const Projects = () => {
                   <p className="text-[12px] font-medium text-ink-soft">
                     Linked boards
                   </p>
-                  <p className="tabular text-[11px] text-muted">
-                    {progress[project._id]?.completedTasks ?? 0}/
-                    {progress[project._id]?.totalTasks ?? 0} tasks done
-                  </p>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to={`/app/workspaces/${workspaceId}/boards?project=${project._id}`}
+                      className="text-[11px] font-medium text-pine hover:underline"
+                    >
+                      View boards
+                    </Link>
+                    <p className="tabular text-[11px] text-muted">
+                      {progress[project._id]?.completedTasks ?? 0}/
+                      {progress[project._id]?.totalTasks ?? 0} tasks done
+                    </p>
+                  </div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {boards

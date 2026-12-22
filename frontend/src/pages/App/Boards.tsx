@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   ArrowUpRight,
   KanbanSquare,
@@ -31,6 +31,7 @@ import { getMemberUser } from "@/types/workspace";
 
 const Boards = () => {
   const { workspaceId = "" } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { workspace } = useWorkspace(workspaceId);
@@ -42,6 +43,23 @@ const Boards = () => {
     (member) => getMemberUser(member)?._id === user?._id,
   );
   const canManage = canManageBoards(currentMember?.role);
+  const projectFilter = searchParams.get("project") ?? "";
+  const hasUnassigned = boards.some((board) => !board.projectId);
+  const projectTabs = [
+    { value: "", label: "All boards" },
+    ...projects.map((project) => ({ value: project._id, label: project.name })),
+    ...(hasUnassigned ? [{ value: "unassigned", label: "Unassigned" }] : []),
+  ];
+  const visibleBoards =
+    projectFilter === ""
+      ? boards
+      : projectFilter === "unassigned"
+        ? boards.filter((board) => !board.projectId)
+        : boards.filter((board) => board.projectId === projectFilter);
+
+  const selectProject = (value: string) => {
+    setSearchParams(value ? { project: value } : {}, { replace: true });
+  };
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Board | null>(null);
@@ -161,6 +179,29 @@ const Boards = () => {
         }
       />
 
+      {projectTabs.length > 1 && (
+        <div
+          aria-label="Filter boards by project"
+          className="mb-5 flex gap-1.5 overflow-x-auto border-b border-line pb-3"
+        >
+          {projectTabs.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              aria-pressed={projectFilter === tab.value}
+              onClick={() => selectProject(tab.value)}
+              className={`shrink-0 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                projectFilter === tab.value
+                  ? "bg-pine-tint text-pine"
+                  : "text-ink-soft hover:bg-canvas hover:text-ink"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {loading && (
         <div className="grid gap-4 sm:grid-cols-2">
           {[0, 1].map((item) => (
@@ -176,13 +217,21 @@ const Boards = () => {
         <ErrorState message={error} status={errorStatus} onRetry={reload} />
       )}
 
-      {!loading && !error && boards.length === 0 && (
+      {!loading && !error && visibleBoards.length === 0 && (
         <EmptyState
           icon={KanbanSquare}
-          title="No boards yet"
-          description="Create a board to start moving work through the pipeline."
+          title={projectFilter ? "No boards in this view" : "No boards yet"}
+          description={
+            projectFilter
+              ? "Choose another project or show all boards."
+              : "Create a board to start moving work through the pipeline."
+          }
           action={
-            canManage ? (
+            projectFilter ? (
+              <Button variant="secondary" onClick={() => selectProject("")}>
+                Show all boards
+              </Button>
+            ) : canManage ? (
               <Button variant="primary" onClick={openCreate}>
                 Create board
               </Button>
@@ -191,9 +240,9 @@ const Boards = () => {
         />
       )}
 
-      {!loading && !error && boards.length > 0 && (
+      {!loading && !error && visibleBoards.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
-          {boards.map((board) => {
+          {visibleBoards.map((board) => {
             const projectName = board.projectId
               ? (projects.find((project) => project._id === board.projectId)?.name ??
                 "Linked project")

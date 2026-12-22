@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AppLayout from "@/components/layout/AppLayout";
 import RootLayout from "@/components/layout/RootLayout";
+import WorkspaceLayout from "@/components/layout/WorkspaceLayout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import PublicOnlyRoute from "@/components/auth/PublicOnlyRoute";
 import Home from "@/pages/Home/Home";
@@ -86,23 +87,29 @@ const router = createBrowserRouter([
           },
           {
             path: "/app/workspaces/:workspaceId",
-            Component: WorkspaceOverview,
-          },
-          {
-            path: "/app/workspaces/:workspaceId/members",
-            Component: Members,
-          },
-          {
-            path: "/app/workspaces/:workspaceId/projects",
-            Component: Projects,
-          },
-          {
-            path: "/app/workspaces/:workspaceId/boards",
-            Component: Boards,
-          },
-          {
-            path: "/app/workspaces/:workspaceId/boards/:boardId",
-            Component: BoardDetail,
+            Component: WorkspaceLayout,
+            children: [
+              {
+                index: true,
+                Component: WorkspaceOverview,
+              },
+              {
+                path: "members",
+                Component: Members,
+              },
+              {
+                path: "projects",
+                Component: Projects,
+              },
+              {
+                path: "boards",
+                Component: Boards,
+              },
+              {
+                path: "boards/:boardId",
+                Component: BoardDetail,
+              },
+            ],
           },
           {
             path: "/app/settings",

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { NavLink, Outlet, useNavigate, useParams } from "react-router";
 import {
   Building2,
   LayoutDashboard,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import BrandMark from "@/components/common/BrandMark";
 import OrganizationSwitcher from "@/components/common/OrganizationSwitcher";
+import WorkspaceNav from "@/components/layout/WorkspaceNav";
 import { useAuth } from "@/hooks/useAuth";
 import { assetUrl } from "@/lib/assets";
 
@@ -40,6 +41,7 @@ const navItemClass = ({ isActive }: { isActive: boolean }) =>
 const AppLayout = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { workspaceId } = useParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const avatar = assetUrl(user?.avatarUrl);
@@ -87,6 +89,10 @@ const AppLayout = () => {
             );
           })}
         </div>
+
+        {workspaceId && (
+          <WorkspaceNav onNavigate={() => setSidebarOpen(false)} />
+        )}
 
         <div className="my-4 border-t border-line" />
 
