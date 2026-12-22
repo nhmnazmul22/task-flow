@@ -37,6 +37,7 @@ import { boardColumnSchema, boardSchema } from "@/lib/boardValidation";
 import { canManageBoards } from "@/lib/roles";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { boardColumnService, boardService } from "@/services/board.service";
+import { taskService } from "@/services/task.service";
 import {
   BOARD_COLUMN_STATUSES,
   columnStatusLabels,
@@ -121,6 +122,10 @@ const BoardDetail = () => {
 
   const [moving, setMoving] = useState(false);
 
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverColumnId, setDragOverColumnId] = useState<string | null>(null);
+  const [optimisticTasks, setOptimisticTasks] = useState<Task[] | null>(null);
+
   const [taskModal, setTaskModal] = useState<{
     task: Task | null;
     columnId: string;
@@ -128,6 +133,84 @@ const BoardDetail = () => {
 
   const refreshBoardAndTasks = async () => {
     await Promise.all([reload(), reloadTasks()]);
+  };
+
+  const handleTaskDrop = async (targetColumnId: string, targetIndex: number) => {
+    const taskId = draggedTaskId;
+    setDraggedTaskId(null);
+    setDragOverColumnId(null);
+
+    if (!taskId || !board) {
+      return;
+    }
+
+    const currentTasks = optimisticTasks ?? tasks;
+    const source = currentTasks.find((task) => task._id === taskId);
+    const targetColumn = board.columns.find(
+      (column) => column._id === targetColumnId,
+    );
+    if (!source || !targetColumn) {
+      return;
+    }
+
+    const sourceColumnId = source.columnId;
+    const sortByPosition = (a: Task, b: Task) => a.position - b.position;
+    const sourceTasks = currentTasks
+      .filter((task) => task.columnId === sourceColumnId && task._id !== taskId)
+      .sort(sortByPosition);
+    const targetTasks =
+      sourceColumnId === targetColumnId
+        ? sourceTasks
+        : currentTasks
+            .filter(
+              (task) => task.columnId === targetColumnId && task._id !== taskId,
+            )
+            .sort(sortByPosition);
+
+    const insertIndex = Math.max(0, Math.min(targetIndex, targetTasks.length));
+    const movedTask: Task = {
+      ...source,
+      columnId: targetColumnId,
+      status: targetColumn.status,
+      position: insertIndex,
+    };
+    const reindexedTarget = [...targetTasks];
+    reindexedTarget.splice(insertIndex, 0, movedTask);
+    const orderedTarget = reindexedTarget.map((task, position) => ({
+      ...task,
+      position,
+    }));
+
+    const untouched = currentTasks.filter(
+      (task) =>
+        task.columnId !== sourceColumnId && task.columnId !== targetColumnId,
+    );
+    const orderedSource =
+      sourceColumnId === targetColumnId
+        ? []
+        : sourceTasks.map((task, position) => ({ ...task, position }));
+
+    setOptimisticTasks([...untouched, ...orderedSource, ...orderedTarget]);
+
+    try {
+      const response = await taskService.update(workspaceId, boardId, taskId, {
+        columnId: targetColumnId,
+        position: insertIndex,
+      });
+      setOptimisticTasks(null);
+      if (!response.success) {
+        toast.error(response.message);
+        return;
+      }
+      await refreshBoardAndTasks();
+    } catch (moveError) {
+      setOptimisticTasks(null);
+      toast.error(
+        moveError instanceof Error
+          ? moveError.message
+          : "Task could not be moved",
+      );
+    }
   };
 
   const getAssigneeName = (assignee?: string | null): string | null => {
@@ -396,7 +479,11 @@ const BoardDetail = () => {
     (total, column) => total + column.cards.length,
     0,
   );
-  const visibleTasks = filterAndSortTasks(tasks, filters, user?._id);
+  const visibleTasks = filterAndSortTasks(
+    optimisticTasks ?? tasks,
+    filters,
+    user?._id,
+  );
   const filtersActive = hasBoardFilters(filters);
 
   return (
@@ -608,7 +695,26 @@ const BoardDetail = () => {
                   )}
                 </header>
 
-                <div className="flex-1 space-y-2 bg-canvas/40 px-2 py-2">
+                <div
+                  onDragOver={(event) => {
+                    if (!filtersActive) {
+                      event.preventDefault();
+                      setDragOverColumnId(column._id);
+                    }
+                  }}
+                  onDragLeave={() => setDragOverColumnId(null)}
+                  onDrop={(event) => {
+                    if (!filtersActive) {
+                      event.preventDefault();
+                      void handleTaskDrop(column._id, columnTasks.length);
+                    }
+                  }}
+                  className={`flex-1 space-y-2 bg-canvas/40 px-2 py-2 transition-shadow ${
+                    dragOverColumnId === column._id
+                      ? "ring-2 ring-inset ring-pine/30"
+                      : ""
+                  }`}
+                >
                   {tasksLoading && (
                     <>
                       <div className="h-16 animate-pulse rounded-md bg-canvas" />
@@ -622,7 +728,7 @@ const BoardDetail = () => {
                     </p>
                   )}
 
-                  {columnTasks.map((task) => {
+                  {columnTasks.map((task, cardIndex) => {
                     const assigneeName = getAssigneeName(task.assignee);
                     const overdue = task.dueDate
                       ? new Date(task.dueDate).getTime() < Date.now()
@@ -632,10 +738,38 @@ const BoardDetail = () => {
                       <button
                         key={task._id}
                         type="button"
+                        draggable={!filtersActive}
+                        onDragStart={(event) => {
+                          setDraggedTaskId(task._id);
+                          if (event.dataTransfer) {
+                            event.dataTransfer.setData("text/plain", task._id);
+                            event.dataTransfer.effectAllowed = "move";
+                          }
+                        }}
+                        onDragEnd={() => {
+                          setDraggedTaskId(null);
+                          setDragOverColumnId(null);
+                        }}
+                        onDragOver={(event) => {
+                          if (!filtersActive) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setDragOverColumnId(column._id);
+                          }
+                        }}
+                        onDrop={(event) => {
+                          if (!filtersActive) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            void handleTaskDrop(column._id, cardIndex);
+                          }
+                        }}
                         onClick={() =>
                           setTaskModal({ task, columnId: column._id })
                         }
-                        className="group w-full rounded-lg border border-line bg-surface p-2.5 text-left transition-colors hover:border-pine/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine/25"
+                        className={`group w-full rounded-lg border border-line bg-surface p-2.5 text-left transition-colors hover:border-pine/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine/25 ${
+                          !filtersActive ? "cursor-grab active:cursor-grabbing" : ""
+                        } ${draggedTaskId === task._id ? "opacity-50" : ""}`}
                       >
                         <div className="flex items-start gap-2">
                           <span

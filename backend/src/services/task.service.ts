@@ -114,21 +114,59 @@ export const createTask = async (req: Request) => {
     return task;
 };
 
+const persistColumnOrder = async (
+    columnId: string,
+    orderedTaskIds: string[],
+) => {
+    await BoardColumnRepo.setColumnCards(columnId, orderedTaskIds);
+    await Promise.all(
+        orderedTaskIds.map((taskId, position) =>
+            TaskRepo.updateTask(taskId, {position}),
+        ),
+    );
+};
+
+const orderedIdsExcludingTask = async (
+    boardId: string,
+    columnId: string,
+    taskId: string,
+) => {
+    const columnTasks = await TaskRepo.findTasksByBoard(boardId, columnId);
+
+    return columnTasks
+        .map((item) => item._id.toString())
+        .filter((id) => id !== taskId);
+};
+
+const insertAtPosition = (
+    ids: string[],
+    taskId: string,
+    position?: number,
+) => {
+    const index =
+        position === undefined ? ids.length : Math.min(position, ids.length);
+    const next = [...ids];
+    next.splice(index, 0, taskId);
+
+    return {ids: next, position: index};
+};
+
 export const updateTask = async (req: Request) => {
     const board = await findBoardInWorkspaceOrThrow(req);
     const boardId = board._id.toString();
     const task = await findTaskInBoardOrThrow(boardId, req.params.taskId as string);
+    const taskId = task._id.toString();
 
     const member = req.workspaceMember;
     const isManager = Boolean(member && taskManagerRoles.includes(member.role));
-    const isColumnMoveOnly = Object.keys(req.body).every(
-        (key) => key === "columnId",
+    const isMoveOnly = Object.keys(req.body).every(
+        (key) => key === "columnId" || key === "position",
     );
     const isAssigned = Boolean(
         member && task.assignee?.toString() === member.userId,
     );
 
-    if (!isManager && !isColumnMoveOnly && !isAssigned) {
+    if (!isManager && !isMoveOnly && !isAssigned) {
         throw new AppError(
             ResponseStatus.FORBIDDEN,
             "Only the assignee or a board manager can edit this task",
@@ -136,7 +174,9 @@ export const updateTask = async (req: Request) => {
     }
 
     const currentColumnId = task.columnId.toString();
-    const targetColumnId = req.body.columnId as string | undefined;
+    const targetColumnId = (req.body.columnId as string | undefined) ?? currentColumnId;
+    const requestedPosition = req.body.position as number | undefined;
+    const targetChanged = targetColumnId !== currentColumnId;
 
     const updateData: Record<string, unknown> = {
         title: req.body.title,
@@ -146,21 +186,39 @@ export const updateTask = async (req: Request) => {
         dueDate: req.body.dueDate,
     };
 
-    if (targetColumnId && targetColumnId !== currentColumnId) {
+    if (targetChanged) {
         const targetColumn = await findColumnInBoardOrThrow(boardId, targetColumnId);
-        const targetPosition = (
-            await TaskRepo.findTasksByBoard(boardId, targetColumnId)
-        ).length;
+        const sourceIds = await orderedIdsExcludingTask(
+            boardId,
+            currentColumnId,
+            taskId,
+        );
+        const targetIds = await orderedIdsExcludingTask(
+            boardId,
+            targetColumnId,
+            taskId,
+        );
+        const ordered = insertAtPosition(targetIds, taskId, requestedPosition);
 
-        await BoardColumnRepo.removeCardFromColumn(currentColumnId, task._id.toString());
-        await BoardColumnRepo.addCardToColumn(targetColumnId, task._id.toString());
+        await persistColumnOrder(currentColumnId, sourceIds);
+        await persistColumnOrder(targetColumnId, ordered.ids);
 
         updateData.columnId = targetColumnId;
         updateData.status = targetColumn.status;
-        updateData.position = targetPosition;
+        updateData.position = ordered.position;
+    } else if (requestedPosition !== undefined) {
+        const columnIds = await orderedIdsExcludingTask(
+            boardId,
+            currentColumnId,
+            taskId,
+        );
+        const ordered = insertAtPosition(columnIds, taskId, requestedPosition);
+
+        await persistColumnOrder(currentColumnId, ordered.ids);
+        updateData.position = ordered.position;
     }
 
-    const updatedTask = await TaskRepo.updateTask(task._id.toString(), updateData);
+    const updatedTask = await TaskRepo.updateTask(taskId, updateData);
 
     if (!updatedTask) {
         throw new AppError(ResponseStatus.NOT_FOUND, "Task not found");

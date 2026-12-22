@@ -423,4 +423,64 @@ describe("Regular member task access testing", () => {
 
         expectResponse(deleteResponse, ResponseStatus.FORBIDDEN);
     });
+
+    it("persists task order within a column and across columns", async () => {
+        const side = await createSideBoard(WorkspaceMemberRoleEnum.MEMBER);
+        const first = await createSideTask(side);
+        const second = await createSideTask(side);
+        const third = await createSideTask(side);
+        const targetColumn = await createSecondColumn(side);
+
+        const reorderResponse = await request(app)
+            .put(
+                `/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks/${first._id}`,
+            )
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({position: 2});
+
+        expectResponse(reorderResponse, ResponseStatus.SUCCESS);
+        expect(reorderResponse.body.data.position).toBe(2);
+
+        const columnTasks = await tenantContext.run(
+            {
+                tenantId: userInfo.tenantId as string,
+                userId: side.workspace.owner.toString(),
+            },
+            async () =>
+                TaskModel.find({
+                    boardId: side.board._id.toString(),
+                    columnId: side.column._id.toString(),
+                }).sort({position: 1}),
+        );
+        expect(columnTasks.map((item) => item._id.toString())).toEqual([
+            second._id.toString(),
+            third._id.toString(),
+            first._id.toString(),
+        ]);
+
+        const moveResponse = await request(app)
+            .put(
+                `/workspaces/${side.workspace._id}/boards/${side.board._id}/tasks/${first._id}`,
+            )
+            .set("Cookie", [authCookies])
+            .set("content-type", "application/json")
+            .send({columnId: targetColumn._id.toString(), position: 0});
+
+        expectResponse(moveResponse, ResponseStatus.SUCCESS);
+        expect(moveResponse.body.data.columnId).toBe(targetColumn._id.toString());
+        expect(moveResponse.body.data.position).toBe(0);
+        expect(moveResponse.body.data.status).toBe("inProgress");
+
+        const updatedColumn = await tenantContext.run(
+            {
+                tenantId: userInfo.tenantId as string,
+                userId: side.workspace.owner.toString(),
+            },
+            async () => BoardColumnModel.findById(targetColumn._id.toString()),
+        );
+        expect(updatedColumn?.cards.map((id) => id.toString())).toEqual([
+            first._id.toString(),
+        ]);
+    });
 });

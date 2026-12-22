@@ -74,6 +74,17 @@ export const removeCardFromColumn = async (
     ).exec();
 };
 
+export const setColumnCards = async (
+    columnId: string,
+    cardIds: string[],
+): Promise<BoardColumnDocument | null> => {
+    return await BoardColumnModel.findByIdAndUpdate(
+        columnId,
+        {$set: {cards: cardIds}},
+        {returnDocument: "after"},
+    ).exec();
+};
+
 export const reorderColumns = async (
     boardId: string,
     columnIds: string[],

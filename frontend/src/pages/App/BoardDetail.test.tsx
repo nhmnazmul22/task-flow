@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router";
 import BoardDetail from "@/pages/App/BoardDetail";
 import { API_BASE } from "@/test/constants";
@@ -93,5 +93,75 @@ describe("BoardDetail for regular members", () => {
     await waitFor(() => {
       expect(updateTaskSpy).toHaveBeenCalledWith({ columnId: "column-todo" });
     });
+  });
+
+  it("drags a card to another column and saves its position", async () => {
+    renderRoutes(
+      <Routes>
+        <Route
+          path="/app/workspaces/:workspaceId/boards/:boardId"
+          element={<BoardDetail />}
+        />
+      </Routes>,
+      [`/app/workspaces/${WORKSPACE_ID}/boards/${board._id}`],
+    );
+
+    const card = await screen.findByRole("button", {
+      name: /Fix login redirect/,
+    });
+    const emptyStage = (await screen.findAllByText("No cards in this stage"))[0];
+    const targetColumn = emptyStage.parentElement as HTMLElement;
+
+    fireEvent.dragStart(card);
+    fireEvent.dragOver(targetColumn);
+    fireEvent.drop(targetColumn);
+
+    await waitFor(() => {
+      expect(updateTaskSpy).toHaveBeenCalledWith({
+        columnId: "column-todo",
+        position: 0,
+      });
+    });
+  });
+
+  it("rolls back the optimistic move when the request fails", async () => {
+    server.use(
+      http.put(
+        `${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}/tasks/${task._id}`,
+        () =>
+          HttpResponse.json(
+            { success: false, message: "Task could not be moved" },
+            { status: 500 },
+          ),
+      ),
+    );
+
+    renderRoutes(
+      <Routes>
+        <Route
+          path="/app/workspaces/:workspaceId/boards/:boardId"
+          element={<BoardDetail />}
+        />
+      </Routes>,
+      [`/app/workspaces/${WORKSPACE_ID}/boards/${board._id}`],
+    );
+
+    const card = await screen.findByRole("button", {
+      name: /Fix login redirect/,
+    });
+    const targetColumn = (
+      await screen.findAllByText("No cards in this stage")
+    )[0].parentElement as HTMLElement;
+
+    fireEvent.dragStart(card);
+    fireEvent.dragOver(targetColumn);
+    fireEvent.drop(targetColumn);
+
+    expect(
+      await screen.findByText("Task could not be moved"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Fix login redirect/ }),
+    ).toBeInTheDocument();
   });
 });

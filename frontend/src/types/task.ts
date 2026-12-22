@@ -29,7 +29,9 @@ export type TaskPayload = {
   dueDate?: string;
 };
 
-export type UpdateTaskPayload = Partial<TaskPayload>;
+export type UpdateTaskPayload = Partial<TaskPayload> & {
+  position?: number;
+};
 
 export const priorityLabels: Record<TaskPriority, string> = {
   low: "Low",
