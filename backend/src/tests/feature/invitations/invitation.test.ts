@@ -290,6 +290,25 @@ describe("Pending invitation management testing", () => {
         expect(refreshed?.acceptedAt).toBeNull();
     });
 
+    it("resends an expired invitation with a fresh expiry date", async () => {
+        const invitation = await createPendingInvitation("expired-resend");
+        await InvitationModel.collection.updateOne(
+            {_id: new mongoose.Types.ObjectId(invitation._id)},
+            {$set: {expiresAt: new Date(Date.now() - 60 * 1000)}},
+        );
+
+        const response = await request(app)
+            .post(
+                `/workspaces/${workspace._id}/invitations/${invitation._id}/resend`,
+            )
+            .set("Cookie", [authCookies]);
+
+        expectResponse(response, ResponseStatus.SUCCESS);
+        expect(new Date(response.body.data.expiresAt).getTime()).toBeGreaterThan(
+            Date.now(),
+        );
+    });
+
     it("cancels a pending invitation", async () => {
         const invitation = await createPendingInvitation("cancel");
 

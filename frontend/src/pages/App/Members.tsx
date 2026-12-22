@@ -768,7 +768,7 @@ const Members = () => {
                               : "Not recorded"}
                           </td>
                           <td className="px-5 py-3.5">
-                            {status === "pending" && (
+                            {status !== "accepted" && (
                               <div className="flex justify-end gap-1">
                                 <Button
                                   variant="ghost"

@@ -75,7 +75,31 @@ describe("Members invitation management", () => {
     });
     await user.click(resendButton);
 
-    expect(await screen.findByText("Invitation resent")).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText("Invitation resent")).length,
+    ).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(resendSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("allows resending an expired invitation", async () => {
+    invitations = [
+      { ...invitation, expiresAt: "2020-01-01T00:00:00.000Z" },
+    ];
+    const user = userEvent.setup();
+    renderMembers();
+
+    expect(await screen.findByText("expired")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: `Resend invitation to ${testUser.email}`,
+      }),
+    );
+
+    expect(
+      (await screen.findAllByText("Invitation resent")).length,
+    ).toBeGreaterThan(0);
     await waitFor(() => {
       expect(resendSpy).toHaveBeenCalledTimes(1);
     });
@@ -95,7 +119,9 @@ describe("Members invitation management", () => {
     });
     await user.click(confirm);
 
-    expect(await screen.findByText("Invitation cancelled")).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText("Invitation cancelled")).length,
+    ).toBeGreaterThan(0);
     await waitFor(() => {
       expect(cancelSpy).toHaveBeenCalledTimes(1);
     });
