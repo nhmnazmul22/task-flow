@@ -49,8 +49,13 @@ export const useLoginForm = () => {
   const [form, setForm] = useState<LoginFields>({ email: "", password: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [resendingVerification, setResendingVerification] = useState(false);
 
   const setField = (field: keyof LoginFields, value: string) => {
+    setNeedsVerification(false);
+    setVerificationSent(false);
     setForm((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => {
       const next = { ...prev };
@@ -69,6 +74,8 @@ export const useLoginForm = () => {
     }
 
     setLoading(true);
+    setNeedsVerification(false);
+    setVerificationSent(false);
     try {
       const user = await login(result.data);
       toast.success(user ? `Welcome back, ${user.fullName}` : "Welcome back");
@@ -84,14 +91,48 @@ export const useLoginForm = () => {
 
       navigate("/app", { replace: true });
     } catch (error) {
-      setErrors(toServerFieldErrors(error));
+      if (error instanceof ApiError && error.status === 403) {
+        setNeedsVerification(true);
+      } else {
+        setErrors(toServerFieldErrors(error));
+      }
       toast.error(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
   };
 
-  return { form, errors, loading, setField, handleSubmit };
+  const resendVerification = async () => {
+    setResendingVerification(true);
+    try {
+      const response = await authService.sendVerificationEmail({
+        email: form.email,
+      });
+      if (!response.success) {
+        toast.error(response.message);
+        return;
+      }
+
+      setVerificationSent(true);
+      toast.success("Verification email sent");
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setResendingVerification(false);
+    }
+  };
+
+  return {
+    form,
+    errors,
+    loading,
+    needsVerification,
+    verificationSent,
+    resendingVerification,
+    setField,
+    handleSubmit,
+    resendVerification,
+  };
 };
 
 type SignupFields = {

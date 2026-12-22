@@ -4,7 +4,17 @@ import Input from "@/components/ui/Input.tsx";
 import { useLoginForm } from "@/pages/Auth/useAuthForms";
 
 const Login = () => {
-  const { form, errors, loading, setField, handleSubmit } = useLoginForm();
+  const {
+    form,
+    errors,
+    loading,
+    needsVerification,
+    verificationSent,
+    resendingVerification,
+    setField,
+    handleSubmit,
+    resendVerification,
+  } = useLoginForm();
 
   return (
     <div className="animate-rise">
@@ -55,6 +65,31 @@ const Login = () => {
           {loading ? "Signing in..." : "Sign in"}
         </Button>
       </form>
+
+      {needsVerification && (
+        <div className="mt-4 rounded-lg border border-amber/40 bg-amber/10 px-4 py-3 text-[13px] leading-relaxed text-ink-soft">
+          <p>
+            Your email address is not verified yet. Check your inbox for the
+            verification link, or send a new one.
+          </p>
+          {verificationSent ? (
+            <p className="mt-2 font-medium text-pine">
+              Verification email sent. Check your inbox.
+            </p>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="mt-2"
+              onClick={resendVerification}
+              disabled={resendingVerification}
+            >
+              {resendingVerification ? "Sending..." : "Resend verification email"}
+            </Button>
+          )}
+        </div>
+      )}
 
       <p className="mt-8 text-center text-[13px] text-muted">
         Don&apos;t have an account?{" "}

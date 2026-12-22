@@ -76,6 +76,44 @@ describe("Login", () => {
     expect(await screen.findByText("accept-invite")).toBeInTheDocument();
   });
 
+  it("offers to resend the verification email when the account is unverified", async () => {
+    let resends = 0;
+    server.use(
+      http.post(`${API_BASE}/auth/login`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            message:
+              "You account not verified. Please, verify your email address.",
+          },
+          { status: 403 },
+        ),
+      ),
+      http.post(`${API_BASE}/auth/send-verification-email`, async ({ request }) => {
+        const body = (await request.json()) as { email: string };
+        expect(body.email).toBe("ada@example.com");
+        resends += 1;
+        return jsonOk({ emailId: "email-1" }, "Verification mail send successful");
+      }),
+    );
+    const user = userEvent.setup();
+    renderRoutes(routes, ["/login"]);
+
+    await fillCredentials(user);
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Resend verification email" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Resend verification email" }));
+
+    expect(
+      await screen.findByText("Verification email sent. Check your inbox."),
+    ).toBeInTheDocument();
+    expect(resends).toBe(1);
+  });
+
   it("shows the server error and stays on the login page", async () => {
     server.use(
       http.post(`${API_BASE}/auth/login`, () =>
