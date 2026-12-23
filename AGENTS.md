@@ -26,13 +26,8 @@ Task Flow is a multi-tenant task management system that helps teams organize tas
 - Favor short modules, short methods and functions. Name things clearly.
 - Never use emojis in code or in print statements or logging
 - Keep README.md concise
-- Write clean, readable, and maintainable code.
 - Follow the existing project conventions.
-- Use meaningful variable, function, and component names.
 - Follow DRY, KISS, and SOLID principles where appropriate.
-- Prefer simple solutions over unnecessary abstractions.
-- Write reusable and modular code.
-- Avoid duplicate logic and unnecessary dependencies.
 - Consider performance, security, and scalability.
 
 ## IMPORTANT - Debugging & Fixing
