@@ -64,13 +64,7 @@ describe("WorkspaceNav", () => {
   it("groups boards under their project names", async () => {
     renderNav();
 
-    const projectGroup = await screen.findByRole("link", {
-      name: "Website redesign",
-    });
-    expect(projectGroup).toHaveAttribute(
-      "href",
-      `/app/workspaces/${WORKSPACE_ID}/boards?project=${project._id}`,
-    );
+    expect(await screen.findByText("Website redesign")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(

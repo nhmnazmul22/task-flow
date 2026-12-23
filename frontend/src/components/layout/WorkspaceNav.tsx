@@ -1,4 +1,4 @@
-import { Link, NavLink, useParams } from "react-router";
+import { NavLink, useParams } from "react-router";
 import {
   Building2,
   FolderKanban,
@@ -55,11 +55,10 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
     { to: `${base}/boards`, label: "Boards", icon: KanbanSquare },
   ];
 
-  const groups: { key: string; label: string; to: string; boards: Board[] }[] =
+  const groups: { key: string; label: string; boards: Board[] }[] =
     projects.map((project) => ({
       key: project._id,
       label: project.name,
-      to: `${base}/boards?project=${project._id}`,
       boards: boards.filter((board) => board.projectId === project._id),
     }));
 
@@ -68,7 +67,6 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
     groups.push({
       key: "unassigned",
       label: "Unassigned",
-      to: `${base}/boards?project=unassigned`,
       boards: unassigned,
     });
   }
@@ -101,13 +99,9 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
             .filter((group) => group.boards.length > 0)
             .map((group) => (
               <div key={group.key}>
-                <Link
-                  to={group.to}
-                  onClick={onNavigate}
-                  className="block truncate rounded px-2 py-1 text-[11px] font-semibold tracking-wide text-muted uppercase transition-colors hover:text-pine"
-                >
+                <p className="block truncate px-2 py-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
                   {group.label}
-                </Link>
+                </p>
                 <div className="mt-0.5 space-y-0.5 pl-1">
                   {group.boards.map((board) => (
                     <NavLink

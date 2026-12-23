@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { http } from "msw";
 import { Route, Routes } from "react-router";
 import Boards from "@/pages/App/Boards";
@@ -40,7 +39,7 @@ beforeEach(() => {
   );
 });
 
-const renderBoards = (route = `/app/workspaces/${WORKSPACE_ID}/boards`) =>
+const renderBoards = () =>
   renderRoutes(
     <Routes>
       <Route
@@ -48,35 +47,20 @@ const renderBoards = (route = `/app/workspaces/${WORKSPACE_ID}/boards`) =>
         element={<Boards />}
       />
     </Routes>,
-    [route],
+    [`/app/workspaces/${WORKSPACE_ID}/boards`],
   );
 
-describe("Boards project tabs", () => {
-  it("filters boards by project name and restores all boards", async () => {
-    const user = userEvent.setup();
+describe("Boards", () => {
+  it("lists every board without project filter tabs", async () => {
     renderBoards();
 
     expect(await screen.findByText("Website board")).toBeInTheDocument();
     expect(screen.getByText("Mobile board")).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", { name: project.name }),
-    );
-
-    expect(screen.getByText("Website board")).toBeInTheDocument();
-    expect(screen.queryByText("Mobile board")).toBeNull();
-
-    await user.click(screen.getByRole("button", { name: "All boards" }));
-
-    expect(screen.getByText("Mobile board")).toBeInTheDocument();
-  });
-
-  it("honors a project query parameter from the sidebar", async () => {
-    renderBoards(
-      `/app/workspaces/${WORKSPACE_ID}/boards?project=${otherProject._id}`,
-    );
-
-    expect(await screen.findByText("Mobile board")).toBeInTheDocument();
-    expect(screen.queryByText("Website board")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "All boards" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Unassigned" }),
+    ).toBeNull();
   });
 });
