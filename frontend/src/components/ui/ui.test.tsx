@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Button from "@/components/ui/Button";
+import DropdownSelect from "@/components/ui/DropdownSelect";
 import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
@@ -200,5 +201,52 @@ describe("Select", () => {
 
     await user.selectOptions(select, "b");
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DropdownSelect", () => {
+  it("renders styled options and an action button, then closes on Escape", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const onAction = vi.fn();
+
+    render(
+      <DropdownSelect
+        id="org-dropdown"
+        label="Nazmul's Organization"
+        value="a"
+        options={[
+          { value: "a", label: "Acme" },
+          { value: "b", label: "Side project" },
+        ]}
+        action={{ label: "Create new workspace", onSelect: onAction }}
+        onSelect={onSelect}
+      />,
+    );
+
+    const trigger = screen.getByRole("button", {
+      name: "Nazmul's Organization",
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("option", { name: "Acme" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await user.click(screen.getByRole("option", { name: "Side project" }));
+    expect(onSelect).toHaveBeenCalledWith("b");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    await user.click(trigger);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    await user.click(trigger);
+    await user.click(screen.getByRole("button", { name: "Create new workspace" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
   });
 });

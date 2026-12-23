@@ -9,7 +9,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import BrandMark from "@/components/common/BrandMark";
-import OrganizationSwitcher from "@/components/common/OrganizationSwitcher";
 import WorkspaceSwitcher from "@/components/common/WorkspaceSwitcher";
 import WorkspaceNav from "@/components/layout/WorkspaceNav";
 import { useAuth } from "@/hooks/useAuth";
@@ -92,9 +91,6 @@ const AppLayout = () => {
         <div className="my-4 border-t border-line" />
 
         <p className="px-3 pb-2 text-xs font-medium text-muted">Account</p>
-        <div className="px-3 pb-2">
-          <OrganizationSwitcher compact />
-        </div>
         <div className="space-y-0.5">
           {secondaryNav.map((item) => {
             const Icon = item.icon;

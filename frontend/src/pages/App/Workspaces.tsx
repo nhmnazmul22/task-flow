@@ -1,19 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowUpRight, Building2, Plus } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
+import CreateWorkspaceModal from "@/components/workspaces/CreateWorkspaceModal";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import Input from "@/components/ui/Input";
-import Modal from "@/components/ui/Modal";
-import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspaceList } from "@/hooks/useWorkspaces";
-import { toFieldErrors, type FieldErrors } from "@/lib/validation";
-import { workspaceSchema } from "@/lib/workspaceValidation";
-import { workspaceService } from "@/services/workspace.service";
 import { isWorkspaceOwner } from "@/types/workspace";
 
 const Workspaces = () => {
@@ -21,50 +16,8 @@ const Workspaces = () => {
   const navigate = useNavigate();
   const { workspaces, loading, error, errorStatus, reload } = useWorkspaceList();
   const [createOpen, setCreateOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", slug: "" });
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [submitting, setSubmitting] = useState(false);
 
-  const openCreate = () => {
-    setForm({ name: "", slug: "" });
-    setErrors({});
-    setCreateOpen(true);
-  };
-
-  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const result = workspaceSchema.safeParse(form);
-    if (!result.success) {
-      setErrors(toFieldErrors(result.error));
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const response = await workspaceService.create({
-        name: result.data.name,
-        slug: result.data.slug || undefined,
-      });
-
-      if (!response.success) {
-        toast.error(response.message);
-        return;
-      }
-
-      toast.success("Workspace created");
-      setCreateOpen(false);
-      navigate(`/app/workspaces/${response.data._id}`);
-    } catch (createError) {
-      toast.error(
-        createError instanceof Error
-          ? createError.message
-          : "Workspace creation failed",
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const openCreate = () => setCreateOpen(true);
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -151,72 +104,14 @@ const Workspaces = () => {
         </section>
       )}
 
-      <Modal
+      <CreateWorkspaceModal
         open={createOpen}
-        title="New workspace"
         onClose={() => setCreateOpen(false)}
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setCreateOpen(false)}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              form="create-workspace-form"
-              disabled={submitting}
-            >
-              {submitting ? "Creating..." : "Create workspace"}
-            </Button>
-          </>
-        }
-      >
-        <form
-          id="create-workspace-form"
-          onSubmit={handleCreate}
-          className="space-y-1"
-          noValidate
-        >
-          <Input
-            id="workspace-name"
-            label="Name"
-            placeholder="Product team"
-            value={form.name}
-            onChange={(event) => {
-              setForm((prev) => ({ ...prev, name: event.target.value }));
-              setErrors((prev) => {
-                const next = { ...prev };
-                delete next.name;
-                return next;
-              });
-            }}
-            error={errors.name}
-            required
-          />
-          <Input
-            id="workspace-slug"
-            label="Slug (optional)"
-            placeholder="product-team"
-            value={form.slug}
-            onChange={(event) => {
-              setForm((prev) => ({ ...prev, slug: event.target.value }));
-              setErrors((prev) => {
-                const next = { ...prev };
-                delete next.slug;
-                return next;
-              });
-            }}
-            error={errors.slug}
-          />
-          <p className="text-xs text-muted">
-            Leave the slug empty to generate it from the name.
-          </p>
-        </form>
-      </Modal>
+        onCreated={(created) => {
+          setCreateOpen(false);
+          navigate(`/app/workspaces/${created._id}`);
+        }}
+      />
     </div>
   );
 };
