@@ -78,8 +78,11 @@ const BoardDetail = () => {
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
   const { projects } = useProjects(workspaceId);
-  const { boards: workspaceBoards, loading: boardsLoading } =
-    useBoards(workspaceId);
+  const {
+    boards: workspaceBoards,
+    loading: boardsLoading,
+    reload: reloadBoards,
+  } = useBoards(workspaceId);
   const { board, loading, error, errorStatus, reload } = useBoard(
     workspaceId,
     boardId,
@@ -148,19 +151,41 @@ const BoardDetail = () => {
     setCreateOpen(true);
   };
 
-  const handleProjectSelect = (projectId: string) => {
+  const handleProjectSelect = async (projectId: string) => {
     const target = workspaceBoards.find((item) => item.projectId === projectId);
-    if (!target) {
-      const projectName =
-        projects.find((project) => project._id === projectId)?.name ?? "project";
-      toast.info(`No board in ${projectName} yet`, {
-        description: "Use Create new board in the project menu to add one.",
-      });
+    if (target) {
+      writeSelectedProjectId(workspaceId, projectId);
+      navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`);
       return;
     }
 
-    writeSelectedProjectId(workspaceId, projectId);
-    navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`);
+    if (board && !board.projectId && canManage) {
+      try {
+        const response = await boardService.update(workspaceId, board._id, {
+          projectId,
+        });
+        if (!response.success) {
+          toast.error(response.message);
+          return;
+        }
+        writeSelectedProjectId(workspaceId, projectId);
+        await Promise.all([reload(), reloadBoards()]);
+        return;
+      } catch (linkError) {
+        toast.error(
+          linkError instanceof Error
+            ? linkError.message
+            : "Board could not be linked to the project",
+        );
+        return;
+      }
+    }
+
+    const projectName =
+      projects.find((project) => project._id === projectId)?.name ?? "project";
+    toast.info(`No board in ${projectName} yet`, {
+      description: "Use Create new board in the project menu to add one.",
+    });
   };
 
   const handleTaskDrop = async (targetColumnId: string, targetIndex: number) => {

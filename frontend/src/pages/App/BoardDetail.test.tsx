@@ -275,6 +275,47 @@ describe("BoardDetail project and board switchers", () => {
     ).toBe(otherProject._id);
   });
 
+  it("links the current unlinked board to the selected project", async () => {
+    const user = userEvent.setup();
+    const linkSpy = vi.fn();
+    let currentBoard = boardWithColumns;
+    server.use(
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards`, () =>
+        jsonOk([currentBoard]),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}`, () =>
+        jsonOk(currentBoard),
+      ),
+      http.put(
+        `${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}`,
+        async ({ request }) => {
+          const body = (await request.json()) as { projectId: string };
+          linkSpy(body);
+          currentBoard = { ...boardWithColumns, projectId: body.projectId };
+          return jsonOk(currentBoard);
+        },
+      ),
+    );
+    renderDetail();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Select project" }),
+    );
+    await user.click(screen.getByRole("option", { name: "Website redesign" }));
+
+    await waitFor(() => {
+      expect(linkSpy).toHaveBeenCalledWith({ projectId: project._id });
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Select project" }),
+      ).toHaveTextContent("Website redesign");
+    });
+    expect(
+      localStorage.getItem(`taskflow:selected-project:${WORKSPACE_ID}`),
+    ).toBe(project._id);
+  });
+
   it("shows a notice instead of opening a modal when the project has no board", async () => {
     const user = userEvent.setup();
     const emptyProject = {
