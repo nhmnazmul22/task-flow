@@ -41,7 +41,7 @@ const renderNav = () =>
   );
 
 describe("WorkspaceNav", () => {
-  it("shows the workspace submenu and links to members, projects, and boards", async () => {
+  it("shows the workspace submenu with Board and no Projects link", async () => {
     renderNav();
 
     expect(await screen.findByRole("link", { name: "Overview" })).toHaveAttribute(
@@ -52,14 +52,11 @@ describe("WorkspaceNav", () => {
       "href",
       `/app/workspaces/${WORKSPACE_ID}/members`,
     );
-    expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute(
-      "href",
-      `/app/workspaces/${WORKSPACE_ID}/projects`,
-    );
-    expect(screen.getByRole("link", { name: "Boards" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Board" })).toHaveAttribute(
       "href",
       `/app/workspaces/${WORKSPACE_ID}/boards`,
     );
+    expect(screen.queryByRole("link", { name: "Projects" })).toBeNull();
   });
 
   it("lists all boards directly without project or Unassigned group headings", async () => {

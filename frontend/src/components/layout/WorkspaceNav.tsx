@@ -1,7 +1,6 @@
 import { NavLink, useParams } from "react-router";
 import {
   Building2,
-  FolderKanban,
   KanbanSquare,
   Users,
   type LucideIcon,
@@ -48,8 +47,7 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
   const items: NavItem[] = [
     { to: base, label: "Overview", icon: Building2, end: true },
     { to: `${base}/members`, label: "Members", icon: Users },
-    { to: `${base}/projects`, label: "Projects", icon: FolderKanban },
-    { to: `${base}/boards`, label: "Boards", icon: KanbanSquare },
+    { to: `${base}/boards`, label: "Board", icon: KanbanSquare },
   ];
 
   return (

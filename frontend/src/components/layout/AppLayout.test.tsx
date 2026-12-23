@@ -45,11 +45,8 @@ describe("AppLayout workspace sidebar", () => {
     expect(
       await screen.findByRole("link", { name: "Members" }),
     ).toHaveAttribute("href", `/app/workspaces/${WORKSPACE_ID}/members`);
-    expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute(
-      "href",
-      `/app/workspaces/${WORKSPACE_ID}/projects`,
-    );
-    expect(screen.getByRole("link", { name: "Boards" })).toHaveAttribute(
+    expect(screen.queryByRole("link", { name: "Projects" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Board" })).toHaveAttribute(
       "href",
       `/app/workspaces/${WORKSPACE_ID}/boards`,
     );
