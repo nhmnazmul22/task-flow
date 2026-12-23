@@ -47,6 +47,8 @@ type TaskFormModalProps = {
   defaultColumnId: string;
   canManage: boolean;
   currentUserId?: string;
+  onOptimisticSave?: (task: Task, changes: UpdateTaskPayload) => void;
+  onOptimisticDelete?: (taskId: string) => void;
   onSaved: () => Promise<void> | void;
   onClose: () => void;
 };
@@ -60,6 +62,8 @@ const TaskFormModal = ({
   defaultColumnId,
   canManage,
   currentUserId,
+  onOptimisticSave,
+  onOptimisticDelete,
   onSaved,
   onClose,
 }: TaskFormModalProps) => {
@@ -114,7 +118,13 @@ const TaskFormModal = ({
       ? payload
       : { columnId: payload.columnId };
 
-    setSaving(true);
+    if (task) {
+      onOptimisticSave?.(task, updatePayload);
+      onClose();
+    } else {
+      setSaving(true);
+    }
+
     try {
       const response = task
         ? await taskService.update(workspaceId, boardId, task._id, updatePayload)
@@ -122,6 +132,7 @@ const TaskFormModal = ({
 
       if (!response.success) {
         toast.error(response.message);
+        await onSaved();
         return;
       }
 
@@ -129,6 +140,7 @@ const TaskFormModal = ({
       await onSaved();
       onClose();
     } catch (saveError) {
+      await onSaved();
       toast.error(
         saveError instanceof Error
           ? saveError.message
@@ -145,13 +157,16 @@ const TaskFormModal = ({
     }
 
     setDeleting(true);
+    onOptimisticDelete?.(task._id);
+    setDeleteOpen(false);
+    onClose();
+
     try {
       await taskService.remove(workspaceId, boardId, task._id);
       toast.success("Task deleted");
-      setDeleteOpen(false);
       await onSaved();
-      onClose();
     } catch (deleteError) {
+      await onSaved();
       toast.error(
         deleteError instanceof Error
           ? deleteError.message

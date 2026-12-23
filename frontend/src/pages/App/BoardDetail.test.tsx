@@ -360,3 +360,116 @@ describe("BoardDetail project and board switchers", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("BoardDetail optimistic updates", () => {
+  const renderDetail = () =>
+    renderRoutes(
+      <Routes>
+        <Route
+          path="/app/workspaces/:workspaceId/boards/:boardId"
+          element={<BoardDetail />}
+        />
+      </Routes>,
+      [`/app/workspaces/${WORKSPACE_ID}/boards/${board._id}`],
+    );
+
+  it("moves a dragged card immediately without a loading skeleton", async () => {
+    let finishUpdate: () => void = () => {};
+    const pendingUpdate = new Promise<void>((resolve) => {
+      finishUpdate = resolve;
+    });
+    server.use(
+      http.put(
+        `${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}/tasks/${task._id}`,
+        async ({ request }) => {
+          updateTaskSpy(await request.json());
+          await pendingUpdate;
+          return jsonOk({
+            ...task,
+            columnId: "column-todo",
+            status: "task",
+            position: 0,
+          });
+        },
+      ),
+    );
+
+    renderDetail();
+    const card = await screen.findByRole("button", {
+      name: /Fix login redirect/,
+    });
+    const todoColumn = screen
+      .getByRole("heading", { name: "To do" })
+      .closest("section") as HTMLElement;
+    const todoDropZone = todoColumn.querySelector("div.flex-1") as HTMLElement;
+
+    fireEvent.dragStart(card);
+    fireEvent.dragOver(todoDropZone);
+    fireEvent.drop(todoDropZone);
+
+    await waitFor(() => {
+      expect(updateTaskSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      within(todoColumn).getByRole("button", { name: /Fix login redirect/ }),
+    ).toBeInTheDocument();
+    expect(document.querySelector(".animate-pulse")).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Sprint board" }),
+    ).toBeInTheDocument();
+
+    finishUpdate();
+    await waitFor(() => {
+      expect(document.querySelector(".animate-pulse")).toBeNull();
+    });
+  });
+
+  it("updates a card status immediately when saved from the task modal", async () => {
+    const user = userEvent.setup();
+    let finishUpdate: () => void = () => {};
+    const pendingUpdate = new Promise<void>((resolve) => {
+      finishUpdate = resolve;
+    });
+    server.use(
+      http.get(`${API_BASE}/workspaces/members/${WORKSPACE_ID}`, () =>
+        jsonOk([ownerMember]),
+      ),
+      http.put(
+        `${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}/tasks/${task._id}`,
+        async ({ request }) => {
+          updateTaskSpy(await request.json());
+          await pendingUpdate;
+          return jsonOk({
+            ...task,
+            columnId: "column-todo",
+            status: "task",
+            position: 0,
+          });
+        },
+      ),
+    );
+
+    renderDetail();
+    await user.click(
+      await screen.findByRole("button", { name: /Fix login redirect/ }),
+    );
+    await user.selectOptions(await screen.findByLabelText("Column"), "column-todo");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(updateTaskSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      within(
+        screen.getByRole("heading", { name: "To do" }).closest("section") as HTMLElement,
+      ).getByRole("button", { name: /Fix login redirect/ }),
+    ).toBeInTheDocument();
+    expect(document.querySelector(".animate-pulse")).toBeNull();
+
+    finishUpdate();
+    await waitFor(() => {
+      expect(document.querySelector(".animate-pulse")).toBeNull();
+    });
+  });
+});

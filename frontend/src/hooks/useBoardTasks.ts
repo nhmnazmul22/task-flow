@@ -26,7 +26,6 @@ export const useBoardTasks = (
       return;
     }
 
-    setSettled(false);
     setError(null);
     setErrorStatus(null);
     try {
@@ -65,5 +64,6 @@ export const useBoardTasks = (
     error,
     errorStatus,
     reload,
+    setTasks,
   };
 };

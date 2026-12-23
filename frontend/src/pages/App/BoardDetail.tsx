@@ -52,6 +52,7 @@ import {
   TASK_PRIORITIES,
   type Task,
   type TaskPriority,
+  type UpdateTaskPayload,
 } from "@/types/task";
 import { getMemberUser } from "@/types/workspace";
 
@@ -105,6 +106,7 @@ const BoardDetail = () => {
     error: tasksError,
     errorStatus: tasksErrorStatus,
     reload: reloadTasks,
+    setTasks: setBoardTasks,
   } = useBoardTasks(workspaceId, boardId, true);
 
   const [renameOpen, setRenameOpen] = useState(false);
@@ -135,7 +137,6 @@ const BoardDetail = () => {
 
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverColumnId, setDragOverColumnId] = useState<string | null>(null);
-  const [optimisticTasks, setOptimisticTasks] = useState<Task[] | null>(null);
 
   const [taskModal, setTaskModal] = useState<{
     task: Task | null;
@@ -197,7 +198,7 @@ const BoardDetail = () => {
       return;
     }
 
-    const currentTasks = optimisticTasks ?? tasks;
+    const currentTasks = tasks;
     const source = currentTasks.find((task) => task._id === taskId);
     const targetColumn = board.columns.find(
       (column) => column._id === targetColumnId,
@@ -243,27 +244,47 @@ const BoardDetail = () => {
         ? []
         : sourceTasks.map((task, position) => ({ ...task, position }));
 
-    setOptimisticTasks([...untouched, ...orderedSource, ...orderedTarget]);
+    setBoardTasks([...untouched, ...orderedSource, ...orderedTarget]);
 
     try {
       const response = await taskService.update(workspaceId, boardId, taskId, {
         columnId: targetColumnId,
         position: insertIndex,
       });
-      setOptimisticTasks(null);
       if (!response.success) {
         toast.error(response.message);
+        void reloadTasks();
         return;
       }
-      await refreshBoardAndTasks();
+      void refreshBoardAndTasks();
     } catch (moveError) {
-      setOptimisticTasks(null);
+      void reloadTasks();
       toast.error(
         moveError instanceof Error
           ? moveError.message
           : "Task could not be moved",
       );
     }
+  };
+
+  const handleOptimisticSave = (
+    savedTask: Task,
+    changes: UpdateTaskPayload,
+  ) => {
+    const targetColumn = board?.columns.find(
+      (column) => column._id === changes.columnId,
+    );
+    setBoardTasks(
+      tasks.map((task) =>
+        task._id === savedTask._id
+          ? { ...task, ...changes, status: targetColumn?.status ?? task.status }
+          : task,
+      ),
+    );
+  };
+
+  const handleOptimisticDelete = (taskId: string) => {
+    setBoardTasks(tasks.filter((task) => task._id !== taskId));
   };
 
   const getAssigneeName = (assignee?: string | null): string | null => {
@@ -532,11 +553,7 @@ const BoardDetail = () => {
     (total, column) => total + column.cards.length,
     0,
   );
-  const visibleTasks = filterAndSortTasks(
-    optimisticTasks ?? tasks,
-    filters,
-    user?._id,
-  );
+  const visibleTasks = filterAndSortTasks(tasks, filters, user?._id);
   const filtersActive = hasBoardFilters(filters);
   const projectOptions = [
     ...projects.map((project) => ({
@@ -1106,6 +1123,8 @@ const BoardDetail = () => {
           defaultColumnId={taskModal.columnId}
           canManage={canManage}
           currentUserId={user?._id}
+          onOptimisticSave={handleOptimisticSave}
+          onOptimisticDelete={handleOptimisticDelete}
           onSaved={refreshBoardAndTasks}
           onClose={() => setTaskModal(null)}
         />

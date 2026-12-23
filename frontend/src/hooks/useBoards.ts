@@ -24,7 +24,6 @@ export const useBoards = (workspaceId: string) => {
     if (!workspaceId) {
       return;
     }
-    setSettled(false);
     setError(null);
     setErrorStatus(null);
     try {
@@ -81,7 +80,6 @@ export const useBoard = (workspaceId: string, boardId: string) => {
   }, [boardId, workspaceId]);
 
   const reload = useCallback(async () => {
-    setSettled(false);
     setError(null);
     setErrorStatus(null);
     try {
