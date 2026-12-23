@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import Select from "@/components/ui/Select";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspaceList } from "@/hooks/useWorkspaces";
 import { authService } from "@/services/auth.service";
@@ -46,30 +47,24 @@ const WorkspaceSwitcher = ({
   };
 
   return (
-    <div>
-      {!compact && (
-        <label
-          htmlFor="workspace-switcher"
-          className="mb-1 block text-[11px] font-medium text-muted"
-        >
-          {currentOrganization?.name ?? "Organization"}
-        </label>
-      )}
-      <select
-        id={compact ? "workspace-switcher-compact" : "workspace-switcher"}
-        aria-label="Select workspace"
-        value={activeId}
-        onChange={(event) => handleSelect(event.target.value)}
-        className="h-8 w-full rounded-md border border-line bg-canvas px-2 text-[13px] font-medium text-ink transition-colors focus:outline-none focus:ring-2 focus:ring-pine/20 disabled:opacity-60"
-      >
-        {workspaces.length === 0 && <option value="">No workspaces</option>}
-        {workspaces.map((item) => (
-          <option key={item._id} value={item._id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Select
+      id={compact ? "workspace-switcher-compact" : "workspace-switcher"}
+      label={currentOrganization?.name ?? "Organization"}
+      hideLabel={compact}
+      wrapperClassName={compact ? "" : "mb-0"}
+      labelClassName="mb-1 block text-[11px] font-medium text-muted"
+      compact
+      aria-label={compact ? "Select workspace" : undefined}
+      value={activeId}
+      onChange={(event) => handleSelect(event.target.value)}
+    >
+      {workspaces.length === 0 && <option value="">No workspaces</option>}
+      {workspaces.map((item) => (
+        <option key={item._id} value={item._id}>
+          {item.name}
+        </option>
+      ))}
+    </Select>
   );
 };
 

@@ -70,7 +70,7 @@ describe("AppLayout workspace sidebar", () => {
       await screen.findByRole("link", { name: "Members" }),
     ).toHaveAttribute("href", `/app/workspaces/${WORKSPACE_ID}/members`);
     expect(screen.queryByRole("link", { name: "Workspaces" })).toBeNull();
-    expect(screen.getByLabelText("Nazmul's Organization")).toHaveValue(
+    expect(document.getElementById("workspace-switcher")).toHaveValue(
       WORKSPACE_ID,
     );
   });

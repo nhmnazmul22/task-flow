@@ -5,6 +5,9 @@ type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
   error?: string;
   hideLabel?: boolean;
+  wrapperClassName?: string;
+  labelClassName?: string;
+  compact?: boolean;
 };
 
 const Select = ({
@@ -12,14 +15,22 @@ const Select = ({
   id,
   error,
   hideLabel = false,
+  wrapperClassName = "mb-4",
+  labelClassName,
+  compact = false,
   className = "",
   children,
   ...props
 }: SelectProps) => {
   return (
-    <div className="mb-4">
+    <div className={wrapperClassName}>
       <label
-        className={`${hideLabel ? "sr-only" : "mb-1.5 block text-[13px] font-medium text-ink-soft"}`}
+        className={
+          hideLabel
+            ? "sr-only"
+            : (labelClassName ??
+              "mb-1.5 block text-[13px] font-medium text-ink-soft")
+        }
         htmlFor={id}
       >
         {label}
@@ -29,10 +40,14 @@ const Select = ({
           id={id}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`h-10 w-full appearance-none rounded-lg border bg-surface pr-9 pl-3 text-sm text-ink transition-colors focus:outline-none focus:ring-2 ${
+          className={`w-full appearance-none rounded-lg border bg-surface transition-colors focus:outline-none focus:ring-2 ${
+            compact
+              ? "h-9 pr-9 pl-3 text-[13px] font-medium shadow-card hover:border-pine/40 focus:border-pine focus:ring-pine/15"
+              : "h-10 pr-9 pl-3 text-sm hover:border-ink/20 focus:border-pine focus:ring-pine/15"
+          } ${
             error
               ? "border-danger/50 focus:border-danger focus:ring-danger/15"
-              : "border-line hover:border-ink/20 focus:border-pine focus:ring-pine/15"
+              : "border-line"
           } ${className}`}
           {...props}
         >

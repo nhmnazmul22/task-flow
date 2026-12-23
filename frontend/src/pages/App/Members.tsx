@@ -594,7 +594,12 @@ const Members = () => {
                         <td className="px-5 py-3.5">
                           {canChangeRole ? (
                             <div>
-                              <select
+                              <Select
+                                id={`role-${member._id}`}
+                                label={`Role for ${name}`}
+                                hideLabel
+                                wrapperClassName=""
+                                compact
                                 aria-label={`Role for ${name}`}
                                 aria-describedby={`role-description-${member._id}`}
                                 value={member.role}
@@ -604,7 +609,6 @@ const Members = () => {
                                     event.target.value as MemberRole,
                                   )
                                 }
-                                className="h-8 rounded-md border border-line bg-surface px-2 text-[13px] text-ink focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/15"
                               >
                                 {assignableRoleValues.map((role) => (
                                   <option
@@ -615,7 +619,7 @@ const Members = () => {
                                     {getRoleLabel(role)}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                               <p
                                 id={`role-description-${member._id}`}
                                 className="mt-1 max-w-[220px] text-[11px] leading-snug text-muted"

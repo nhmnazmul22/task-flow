@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Select from "@/components/ui/Select";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { authService } from "@/services/auth.service";
@@ -54,31 +55,25 @@ const OrganizationSwitcher = ({ compact = false }: OrganizationSwitcherProps) =>
   );
 
   return (
-    <div>
-      {!compact && (
-        <label
-          htmlFor="organization-switcher"
-          className="mb-1 block text-[11px] font-medium text-muted"
-        >
-          {currentOrganization?.name ?? "Organization"}
-        </label>
-      )}
-      <select
-        id={compact ? "organization-switcher-compact" : "organization-switcher"}
-        aria-label={compact ? "Switch organization" : "Select organization"}
-        value={currentTenantId ?? ""}
-        disabled={switching || organizations.length === 0}
-        onChange={(event) => handleSwitch(event.target.value)}
-        className="h-8 w-full rounded-md border border-line bg-canvas px-2 text-[13px] font-medium text-ink transition-colors focus:outline-none focus:ring-2 focus:ring-pine/20 disabled:opacity-60"
-      >
-        {organizations.length === 0 && <option value="">Organization</option>}
-        {organizations.map((organization) => (
-          <option key={organization._id} value={organization._id}>
-            {organization.name}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Select
+      id={compact ? "organization-switcher-compact" : "organization-switcher"}
+      label={currentOrganization?.name ?? "Organization"}
+      hideLabel={compact}
+      wrapperClassName={compact ? "" : "mb-0"}
+      labelClassName="mb-1 block text-[11px] font-medium text-muted"
+      compact
+      aria-label={compact ? "Switch organization" : "Select organization"}
+      value={currentTenantId ?? ""}
+      disabled={switching || organizations.length === 0}
+      onChange={(event) => handleSwitch(event.target.value)}
+    >
+      {organizations.length === 0 && <option value="">Organization</option>}
+      {organizations.map((organization) => (
+        <option key={organization._id} value={organization._id}>
+          {organization.name}
+        </option>
+      ))}
+    </Select>
   );
 };
 

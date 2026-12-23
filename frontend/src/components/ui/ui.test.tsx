@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Button from "@/components/ui/Button";
+import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -169,5 +170,35 @@ describe("Modal", () => {
     );
 
     expect(screen.getByRole("dialog")).toHaveClass("animate-slide-in-right");
+  });
+});
+
+describe("Select", () => {
+  it("uses a custom chevron and supports compact mode", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+
+    render(
+      <Select
+        id="workspace-select"
+        label="Workspace"
+        hideLabel
+        compact
+        aria-label="Select workspace"
+        onChange={onChange}
+      >
+        <option value="a">Acme</option>
+        <option value="b">Side project</option>
+      </Select>,
+    );
+
+    const select = screen.getByRole("combobox", { name: "Select workspace" });
+    expect(select).toHaveClass("appearance-none", "h-9");
+    expect(document.querySelector("svg.lucide-chevron-down")).toHaveClass(
+      "pointer-events-none",
+    );
+
+    await user.selectOptions(select, "b");
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
