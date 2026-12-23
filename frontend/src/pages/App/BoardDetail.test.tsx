@@ -275,6 +275,32 @@ describe("BoardDetail project and board switchers", () => {
     ).toBe(otherProject._id);
   });
 
+  it("shows a notice instead of opening a modal when the project has no board", async () => {
+    const user = userEvent.setup();
+    const emptyProject = {
+      ...otherProject,
+      _id: "project-3",
+      name: "Docs",
+      slug: "docs",
+    };
+    server.use(
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/projects`, () =>
+        jsonOk([project, otherProject, emptyProject]),
+      ),
+    );
+    renderDetail();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Select project" }),
+    );
+    await user.click(screen.getByRole("option", { name: "Docs" }));
+
+    expect(
+      await screen.findByText("No board in Docs yet"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("creates a board from the project dropdown action", async () => {
     const user = userEvent.setup();
     renderDetail();

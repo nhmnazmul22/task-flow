@@ -46,14 +46,11 @@ const Boards = () => {
       ? preferredProject
       : (projects[0]?._id ?? "");
 
-    if (projectParam) {
-      writeSelectedProjectId(workspaceId, validProject);
-    }
-
     const target =
       boards.find((board) => board.projectId === validProject) ?? boards[0];
 
     if (target) {
+      writeSelectedProjectId(workspaceId, target.projectId ?? "");
       navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`, {
         replace: true,
       });

@@ -78,7 +78,8 @@ const BoardDetail = () => {
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
   const { projects } = useProjects(workspaceId);
-  const { boards: workspaceBoards } = useBoards(workspaceId);
+  const { boards: workspaceBoards, loading: boardsLoading } =
+    useBoards(workspaceId);
   const { board, loading, error, errorStatus, reload } = useBoard(
     workspaceId,
     boardId,
@@ -148,13 +149,18 @@ const BoardDetail = () => {
   };
 
   const handleProjectSelect = (projectId: string) => {
-    writeSelectedProjectId(workspaceId, projectId);
     const target = workspaceBoards.find((item) => item.projectId === projectId);
-    if (target) {
-      navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`);
-    } else {
-      openCreateBoard(projectId);
+    if (!target) {
+      const projectName =
+        projects.find((project) => project._id === projectId)?.name ?? "project";
+      toast.info(`No board in ${projectName} yet`, {
+        description: "Use Create new board in the project menu to add one.",
+      });
+      return;
     }
+
+    writeSelectedProjectId(workspaceId, projectId);
+    navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`);
   };
 
   const handleTaskDrop = async (targetColumnId: string, targetIndex: number) => {
@@ -567,6 +573,7 @@ const BoardDetail = () => {
                 emptyLabel="Select project"
                 value={activeProject}
                 options={projectOptions}
+                disabled={boardsLoading}
                 onSelect={handleProjectSelect}
                 action={
                   canManage
