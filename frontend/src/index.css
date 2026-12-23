@@ -130,6 +130,32 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
+  .kanban-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(20 82 62 / 0.4) rgb(20 26 23 / 0.06);
+  }
+
+  .kanban-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+
+  .kanban-scroll::-webkit-scrollbar-track {
+    background: rgb(20 26 23 / 0.06);
+    border-radius: 9999px;
+  }
+
+  .kanban-scroll::-webkit-scrollbar-thumb {
+    background: rgb(20 82 62 / 0.4);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: 9999px;
+  }
+
+  .kanban-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgb(20 82 62 / 0.65);
+    background-clip: content-box;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

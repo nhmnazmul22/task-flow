@@ -149,20 +149,12 @@ const BoardDetail = () => {
 
   const handleProjectSelect = (projectId: string) => {
     writeSelectedProjectId(workspaceId, projectId);
-    const target = workspaceBoards.find((item) =>
-      projectId === "unassigned"
-        ? !item.projectId
-        : item.projectId === projectId,
-    );
+    const target = workspaceBoards.find((item) => item.projectId === projectId);
     if (target) {
       navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`);
     } else {
       openCreateBoard(projectId);
     }
-  };
-
-  const handleBoardSelect = (nextBoardId: string) => {
-    navigate(`/app/workspaces/${workspaceId}/boards/${nextBoardId}`);
   };
 
   const handleTaskDrop = async (targetColumnId: string, targetIndex: number) => {
@@ -524,18 +516,8 @@ const BoardDetail = () => {
     !projects.some((project) => project._id === board.projectId)
       ? [{ value: board.projectId, label: "Linked project" }]
       : []),
-    ...(workspaceBoards.some((item) => !item.projectId)
-      ? [{ value: "unassigned", label: "Unassigned" }]
-      : []),
   ];
-  const activeProject = board.projectId ?? "unassigned";
-  const boardOptions = workspaceBoards
-    .filter((item) =>
-      activeProject === "unassigned"
-        ? !item.projectId
-        : item.projectId === activeProject,
-    )
-    .map((item) => ({ value: item._id, label: item.name }));
+  const activeProject = board.projectId ?? "";
 
   return (
     <div className="mx-auto max-w-[1400px]">
@@ -559,22 +541,44 @@ const BoardDetail = () => {
           </>
         }
         actions={
-          canManage ? (
-            <>
-              <Button variant="secondary" onClick={openRename}>
-                <Pencil className="h-4 w-4" />
-                Rename
-              </Button>
-              <Button
-                variant="ghost"
-                className="text-danger hover:bg-danger-tint hover:text-danger"
-                onClick={() => setDeleteBoardOpen(true)}
-              >
-                <Trash2 className="h-4 w-4" />
-                Delete board
-              </Button>
-            </>
-          ) : undefined
+          <>
+            {canManage && (
+              <>
+                <Button variant="secondary" onClick={openRename}>
+                  <Pencil className="h-4 w-4" />
+                  Rename
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="text-danger hover:bg-danger-tint hover:text-danger"
+                  onClick={() => setDeleteBoardOpen(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete board
+                </Button>
+              </>
+            )}
+            <div className="w-52">
+              <DropdownSelect
+                id="board-project-select"
+                label="Project"
+                ariaLabel="Select project"
+                hideLabel
+                emptyLabel="Select project"
+                value={activeProject}
+                options={projectOptions}
+                onSelect={handleProjectSelect}
+                action={
+                  canManage
+                    ? {
+                        label: "Create new board",
+                        onSelect: () => openCreateBoard(activeProject),
+                      }
+                    : undefined
+                }
+              />
+            </div>
+          </>
         }
       />
 
@@ -589,37 +593,8 @@ const BoardDetail = () => {
         </div>
       )}
 
-      <section className="mb-5 rounded-xl border border-line bg-surface">
-        <div className="flex flex-wrap items-end gap-3 border-b border-line px-4 py-3">
-          <div className="w-56 max-w-full">
-            <DropdownSelect
-              id="board-project-select"
-              label="Project"
-              value={activeProject}
-              options={projectOptions}
-              onSelect={handleProjectSelect}
-            />
-          </div>
-          <div className="w-56 max-w-full">
-            <DropdownSelect
-              id="board-select"
-              label="Board"
-              value={board._id}
-              options={boardOptions}
-              onSelect={handleBoardSelect}
-              action={
-                canManage
-                  ? {
-                      label: "Create new board",
-                      onSelect: () => openCreateBoard(activeProject),
-                    }
-                  : undefined
-              }
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-3 px-4 py-3 md:grid-cols-[1fr_180px_160px_auto] md:items-end">
+      <section className="mb-5 rounded-xl border border-line bg-surface px-4 py-3">
+        <div className="grid gap-3 md:grid-cols-[1fr_180px_160px_auto] md:items-end">
           <div className="relative">
             <Search
               aria-hidden="true"
@@ -729,7 +704,7 @@ const BoardDetail = () => {
           }
         />
       ) : (
-        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-3">
+        <div className="kanban-scroll flex gap-3 overflow-x-auto pb-4">
           {board.columns.map((column, index) => {
             const columnTasks = visibleTasks.filter(
               (task) => task.columnId === column._id,
@@ -1111,7 +1086,9 @@ const BoardDetail = () => {
         projects={projects}
         defaultProjectId={createProjectId}
         onClose={() => setCreateOpen(false)}
-        onCreated={handleBoardSelect}
+        onCreated={(boardId) =>
+          navigate(`/app/workspaces/${workspaceId}/boards/${boardId}`)
+        }
       />
     </div>
   );

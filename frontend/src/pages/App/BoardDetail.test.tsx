@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router";
@@ -237,17 +237,34 @@ describe("BoardDetail project and board switchers", () => {
       [`/app/workspaces/${WORKSPACE_ID}/boards/${board._id}`],
     );
 
+  it("shows one project selector with project options and a styled board scroller", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    const projectSelect = await screen.findByRole("button", {
+      name: "Select project",
+    });
+    expect(projectSelect).toHaveTextContent("Website redesign");
+    expect(screen.queryByRole("button", { name: "Board" })).toBeNull();
+
+    await user.click(projectSelect);
+    const listbox = screen.getByRole("listbox");
+    expect(within(listbox).getAllByRole("option")).toHaveLength(2);
+    expect(within(listbox).queryByRole("option", { name: "Unassigned" })).toBeNull();
+
+    const scroller = screen
+      .getByRole("heading", { name: "Backlog" })
+      .closest(".kanban-scroll");
+    expect(scroller).toHaveClass("overflow-x-auto");
+  });
+
   it("switches projects and remembers the selected project", async () => {
     const user = userEvent.setup();
     renderDetail();
 
-    const projectSelect = await screen.findByRole("button", { name: "Project" });
-    expect(projectSelect).toHaveTextContent("Website redesign");
-    expect(screen.getByRole("button", { name: "Board" })).toHaveTextContent(
-      "Sprint board",
+    await user.click(
+      await screen.findByRole("button", { name: "Select project" }),
     );
-
-    await user.click(projectSelect);
     await user.click(screen.getByRole("option", { name: "Mobile app" }));
 
     expect(
@@ -258,11 +275,13 @@ describe("BoardDetail project and board switchers", () => {
     ).toBe(otherProject._id);
   });
 
-  it("creates a board from the board dropdown action", async () => {
+  it("creates a board from the project dropdown action", async () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.click(await screen.findByRole("button", { name: "Board" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Select project" }),
+    );
     await user.click(screen.getByRole("button", { name: "Create new board" }));
 
     expect(screen.getByRole("dialog", { name: "New board" })).toBeInTheDocument();

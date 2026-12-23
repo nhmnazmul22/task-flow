@@ -40,26 +40,18 @@ const Boards = () => {
 
     const storedProject = readSelectedProjectId(workspaceId);
     const preferredProject = projectParam ?? storedProject;
-    const validProject =
-      preferredProject === "unassigned" ||
-      projects.some((project) => project._id === preferredProject)
-        ? preferredProject
-        : (projects[0]?._id ?? "");
+    const validProject = projects.some(
+      (project) => project._id === preferredProject,
+    )
+      ? preferredProject
+      : (projects[0]?._id ?? "");
 
     if (projectParam) {
       writeSelectedProjectId(workspaceId, validProject);
     }
 
     const target =
-      boards.find((board) =>
-        validProject === "unassigned"
-          ? !board.projectId
-          : validProject
-            ? board.projectId === validProject
-            : false,
-      ) ??
-      boards.find((board) => board.projectId === projects[0]?._id) ??
-      boards[0];
+      boards.find((board) => board.projectId === validProject) ?? boards[0];
 
     if (target) {
       navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`, {
@@ -78,21 +70,6 @@ const Boards = () => {
 
   return (
     <div className="mx-auto max-w-5xl">
-      {loading && (
-        <div className="space-y-3">
-          <div className="h-9 w-64 animate-pulse rounded bg-line" />
-          <div className="h-4 w-96 max-w-full animate-pulse rounded bg-line/70" />
-          <div className="grid gap-4 pt-4 sm:grid-cols-2">
-            {[0, 1].map((item) => (
-              <div
-                key={item}
-                className="h-32 animate-pulse rounded-xl border border-line bg-surface"
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
       {!loading && error && (
         <ErrorState message={error} status={errorStatus} onRetry={reload} />
       )}
