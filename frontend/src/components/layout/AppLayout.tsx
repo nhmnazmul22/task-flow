@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate, useParams } from "react-router";
+import { NavLink, Outlet, useNavigate } from "react-router";
 import {
-  Building2,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 import BrandMark from "@/components/common/BrandMark";
 import OrganizationSwitcher from "@/components/common/OrganizationSwitcher";
+import WorkspaceSwitcher from "@/components/common/WorkspaceSwitcher";
 import WorkspaceNav from "@/components/layout/WorkspaceNav";
 import { useAuth } from "@/hooks/useAuth";
 import { assetUrl } from "@/lib/assets";
@@ -24,7 +24,6 @@ type NavItem = {
 
 const primaryNav: NavItem[] = [
   { to: "/app", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/app/workspaces", label: "Workspaces", icon: Building2, end: false },
 ];
 
 const secondaryNav: NavItem[] = [
@@ -41,7 +40,6 @@ const navItemClass = ({ isActive }: { isActive: boolean }) =>
 const AppLayout = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { workspaceId } = useParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const avatar = assetUrl(user?.avatarUrl);
@@ -64,14 +62,13 @@ const AppLayout = () => {
       </div>
 
       <div className="border-b border-line px-5 py-3">
-        <OrganizationSwitcher />
+        <WorkspaceSwitcher onNavigate={() => setSidebarOpen(false)} />
       </div>
 
       <nav
         aria-label="Main navigation"
         className="flex-1 overflow-y-auto px-3 py-5"
       >
-        <p className="px-3 pb-2 text-xs font-medium text-muted">Workspace</p>
         <div className="space-y-0.5">
           {primaryNav.map((item) => {
             const Icon = item.icon;
@@ -90,13 +87,14 @@ const AppLayout = () => {
           })}
         </div>
 
-        {workspaceId && (
-          <WorkspaceNav onNavigate={() => setSidebarOpen(false)} />
-        )}
+        <WorkspaceNav onNavigate={() => setSidebarOpen(false)} />
 
         <div className="my-4 border-t border-line" />
 
         <p className="px-3 pb-2 text-xs font-medium text-muted">Account</p>
+        <div className="px-3 pb-2">
+          <OrganizationSwitcher compact />
+        </div>
         <div className="space-y-0.5">
           {secondaryNav.map((item) => {
             const Icon = item.icon;
@@ -216,7 +214,7 @@ const AppLayout = () => {
         </header>
 
         <div className="border-b border-line bg-surface px-4 py-2 lg:hidden">
-          <OrganizationSwitcher compact />
+          <WorkspaceSwitcher compact onNavigate={() => setSidebarOpen(false)} />
         </div>
 
         <main id="main-content" className="px-5 py-7 sm:px-8 lg:px-10 lg:py-9">

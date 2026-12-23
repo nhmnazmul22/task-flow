@@ -36,7 +36,12 @@ describe("OrganizationSwitcher", () => {
     const user = userEvent.setup();
     renderPage(<OrganizationSwitcher />);
 
-    const select = await screen.findByLabelText("Organization");
+    const select = await screen.findByRole("combobox", {
+      name: "Select organization",
+    });
+    expect(
+      await screen.findByLabelText("Ada's Organization"),
+    ).toBeInTheDocument();
     expect(await screen.findByRole("option", { name: "Acme Organization" })).toBeInTheDocument();
     expect(select).toHaveValue(personalTenant);
 

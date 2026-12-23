@@ -39,15 +39,15 @@ type WorkspaceNavProps = {
 const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
   const { workspaceId = "" } = useParams();
   const { workspaces } = useWorkspaceList();
-  const { projects } = useProjects(workspaceId);
-  const { boards } = useBoards(workspaceId);
+  const activeWorkspaceId = workspaceId || workspaces[0]?._id || "";
+  const { projects } = useProjects(activeWorkspaceId);
+  const { boards } = useBoards(activeWorkspaceId);
 
-  if (!workspaceId) {
+  if (!activeWorkspaceId) {
     return null;
   }
 
-  const workspace = workspaces.find((item) => item._id === workspaceId);
-  const base = `/app/workspaces/${workspaceId}`;
+  const base = `/app/workspaces/${activeWorkspaceId}`;
   const items: NavItem[] = [
     { to: base, label: "Overview", icon: Building2, end: true },
     { to: `${base}/members`, label: "Members", icon: Users },
@@ -76,17 +76,6 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
   return (
     <div className="mb-2">
       <div className="my-4 border-t border-line" />
-
-      <div className="px-3 pb-2">
-        <p className="text-xs font-medium text-muted">In workspace</p>
-        <Link
-          to={base}
-          onClick={onNavigate}
-          className="block truncate pt-0.5 text-[13px] font-semibold text-ink hover:text-pine"
-        >
-          {workspace?.name ?? "Workspace"}
-        </Link>
-      </div>
 
       <div className="space-y-0.5">
         {items.map((item) => {

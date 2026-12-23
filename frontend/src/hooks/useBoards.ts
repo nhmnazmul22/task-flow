@@ -10,6 +10,9 @@ export const useBoards = (workspaceId: string) => {
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchBoards = useCallback(async () => {
+    if (!workspaceId) {
+      return [] as Board[];
+    }
     const response = await boardService.list(workspaceId);
     if (!response.success) {
       throw new Error(response.message);
@@ -18,6 +21,9 @@ export const useBoards = (workspaceId: string) => {
   }, [workspaceId]);
 
   const reload = useCallback(async () => {
+    if (!workspaceId) {
+      return;
+    }
     setSettled(false);
     setError(null);
     setErrorStatus(null);
@@ -29,9 +35,12 @@ export const useBoards = (workspaceId: string) => {
     } finally {
       setSettled(true);
     }
-  }, [fetchBoards]);
+  }, [fetchBoards, workspaceId]);
 
   useEffect(() => {
+    if (!workspaceId) {
+      return;
+    }
     fetchBoards()
       .then((data) => {
         setBoards(data);
@@ -45,9 +54,16 @@ export const useBoards = (workspaceId: string) => {
       .finally(() => {
         setSettled(true);
       });
-  }, [fetchBoards]);
+  }, [fetchBoards, workspaceId]);
 
-  return { boards, loading: !settled, error, errorStatus, reload };
+  const empty = !workspaceId;
+  return {
+    boards: empty ? [] : boards,
+    loading: !empty && !settled,
+    error: empty ? null : error,
+    errorStatus: empty ? null : errorStatus,
+    reload,
+  };
 };
 
 export const useBoard = (workspaceId: string, boardId: string) => {

@@ -43,10 +43,7 @@ describe("WorkspaceNav", () => {
   it("shows the workspace submenu and links to members, projects, and boards", async () => {
     renderNav();
 
-    expect(
-      await screen.findByRole("link", { name: "Acme" }),
-    ).toHaveAttribute("href", `/app/workspaces/${WORKSPACE_ID}`);
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Overview" })).toHaveAttribute(
       "href",
       `/app/workspaces/${WORKSPACE_ID}`,
     );

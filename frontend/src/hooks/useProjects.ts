@@ -10,6 +10,9 @@ export const useProjects = (workspaceId: string) => {
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   const fetchProjects = useCallback(async () => {
+    if (!workspaceId) {
+      return [] as Project[];
+    }
     const response = await projectService.list(workspaceId);
     if (!response.success) {
       throw new Error(response.message);
@@ -18,6 +21,9 @@ export const useProjects = (workspaceId: string) => {
   }, [workspaceId]);
 
   const reload = useCallback(async () => {
+    if (!workspaceId) {
+      return;
+    }
     setSettled(false);
     setError(null);
     setErrorStatus(null);
@@ -29,9 +35,12 @@ export const useProjects = (workspaceId: string) => {
     } finally {
       setSettled(true);
     }
-  }, [fetchProjects]);
+  }, [fetchProjects, workspaceId]);
 
   useEffect(() => {
+    if (!workspaceId) {
+      return;
+    }
     fetchProjects()
       .then((data) => {
         setProjects(data);
@@ -45,9 +54,16 @@ export const useProjects = (workspaceId: string) => {
       .finally(() => {
         setSettled(true);
       });
-  }, [fetchProjects]);
+  }, [fetchProjects, workspaceId]);
 
-  return { projects, loading: !settled, error, errorStatus, reload };
+  const empty = !workspaceId;
+  return {
+    projects: empty ? [] : projects,
+    loading: !empty && !settled,
+    error: empty ? null : error,
+    errorStatus: empty ? null : errorStatus,
+    reload,
+  };
 };
 
 export const useProjectMembers = (

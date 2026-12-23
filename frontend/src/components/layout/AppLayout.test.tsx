@@ -16,7 +16,9 @@ import { server } from "@/test/server";
 beforeEach(() => {
   authenticate();
   server.use(
-    http.get(`${API_BASE}/auth/organizations`, () => jsonOk([])),
+    http.get(`${API_BASE}/auth/organizations`, () =>
+      jsonOk([{ _id: "tenant-1", name: "Nazmul's Organization" }]),
+    ),
     http.get(`${API_BASE}/workspaces`, () => jsonOk([workspace])),
     http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/projects`, () =>
       jsonOk([project]),
@@ -53,7 +55,7 @@ describe("AppLayout workspace sidebar", () => {
     );
   });
 
-  it("keeps the sidebar to global navigation outside a workspace", async () => {
+  it("shows workspace submenus on the dashboard without a workspace menu", async () => {
     renderRoutes(
       <Routes>
         <Route path="/app" element={<AppLayout />}>
@@ -64,6 +66,12 @@ describe("AppLayout workspace sidebar", () => {
     );
 
     expect(await screen.findByText("Dashboard content")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Members" })).toBeNull();
+    expect(
+      await screen.findByRole("link", { name: "Members" }),
+    ).toHaveAttribute("href", `/app/workspaces/${WORKSPACE_ID}/members`);
+    expect(screen.queryByRole("link", { name: "Workspaces" })).toBeNull();
+    expect(screen.getByLabelText("Nazmul's Organization")).toHaveValue(
+      WORKSPACE_ID,
+    );
   });
 });

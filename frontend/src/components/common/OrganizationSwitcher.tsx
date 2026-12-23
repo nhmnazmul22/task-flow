@@ -49,6 +49,10 @@ const OrganizationSwitcher = ({ compact = false }: OrganizationSwitcherProps) =>
     }
   };
 
+  const currentOrganization = organizations.find(
+    (organization) => organization._id === currentTenantId,
+  );
+
   return (
     <div>
       {!compact && (
@@ -56,12 +60,12 @@ const OrganizationSwitcher = ({ compact = false }: OrganizationSwitcherProps) =>
           htmlFor="organization-switcher"
           className="mb-1 block text-[11px] font-medium text-muted"
         >
-          Organization
+          {currentOrganization?.name ?? "Organization"}
         </label>
       )}
       <select
         id={compact ? "organization-switcher-compact" : "organization-switcher"}
-        aria-label={compact ? "Switch organization" : undefined}
+        aria-label={compact ? "Switch organization" : "Select organization"}
         value={currentTenantId ?? ""}
         disabled={switching || organizations.length === 0}
         onChange={(event) => handleSwitch(event.target.value)}
