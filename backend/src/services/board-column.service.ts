@@ -3,6 +3,7 @@ import * as BoardColumnRepo from "@/repositories/board-column.repo.js";
 import {AppError} from "@/errors/appError.js";
 import ResponseStatus from "@/config/status.js";
 import {getTenantId} from "@/lib/asyncStore.js";
+import {normalizeColumnTitle} from "@/types/board.js";
 import type {BoardColumnDocument} from "@/types/board.js";
 import type {Request} from "express";
 
@@ -42,8 +43,12 @@ const findColumnInBoardOrThrow = async (
 
 export const getBoardColumns = async (req: Request) => {
     const board = await findBoardInWorkspaceOrThrow(req);
+    const columns = await BoardColumnRepo.findColumnsByBoard(board._id.toString());
 
-    return await BoardColumnRepo.findColumnsByBoard(board._id.toString());
+    return columns.map((column) => ({
+        ...column.toObject(),
+        title: normalizeColumnTitle(column.title),
+    }));
 };
 
 export const createColumn = async (req: Request) => {
@@ -66,7 +71,7 @@ export const createColumn = async (req: Request) => {
         {
             tenant: getTenantId(),
             boardId,
-            title,
+            title: normalizeColumnTitle(title),
             status,
             cards: [],
             position: columns.length,
@@ -95,7 +100,10 @@ export const updateColumn = async (req: Request) => {
 
     const updatedColumn = await BoardColumnRepo.updateColumn(
         column._id.toString(),
-        {title, status},
+        {
+            ...(title ? {title: normalizeColumnTitle(title)} : {}),
+            status,
+        },
     );
 
     if (!updatedColumn) {

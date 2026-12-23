@@ -307,7 +307,9 @@ const TaskFormModal = ({
           >
             {columns.map((column) => (
               <option key={column._id} value={column._id}>
-                {column.title} ({columnStatusLabels[column.status]})
+                {column.title === columnStatusLabels[column.status]
+                  ? column.title
+                  : `${column.title} (${columnStatusLabels[column.status]})`}
               </option>
             ))}
           </Select>

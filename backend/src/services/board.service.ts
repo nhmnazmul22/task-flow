@@ -5,7 +5,7 @@ import * as WorkspaceRepo from "@/repositories/workspace.repo.js";
 import {AppError} from "@/errors/appError.js";
 import ResponseStatus from "@/config/status.js";
 import {getTenantId} from "@/lib/asyncStore.js";
-import {BOARD_COLUMN_STATUSES} from "@/types/board.js";
+import {BOARD_COLUMN_STATUSES, normalizeColumnTitle} from "@/types/board.js";
 import type {BoardDocument} from "@/types/board.js";
 import type {Request} from "express";
 
@@ -91,7 +91,7 @@ export const createBoard = async (req: Request) => {
         BOARD_COLUMN_STATUSES.map((status, position) => ({
             tenant: getTenantId(),
             boardId: board._id.toString(),
-            title: status,
+            title: normalizeColumnTitle(status),
             status,
             cards: [],
             position,
@@ -115,7 +115,13 @@ export const getBoard = async (req: Request) => {
 
     const columns = await BoardColumnRepo.findColumnsByBoard(board._id.toString());
 
-    return {...board.toObject(), columns};
+    return {
+        ...board.toObject(),
+        columns: columns.map((column) => ({
+            ...column.toObject(),
+            title: normalizeColumnTitle(column.title),
+        })),
+    };
 };
 
 export const updateBoard = async (req: Request) => {

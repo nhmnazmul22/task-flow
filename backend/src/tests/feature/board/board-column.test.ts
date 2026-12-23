@@ -53,6 +53,31 @@ describe("Board column CRUD testing", () => {
 
         expect(columns).toHaveLength(5);
         expect(columns.map((column: any) => column.position)).toEqual([0, 1, 2, 3, 4]);
+        expect(columns.map((column: any) => column.title)).toEqual([
+            "Backlog",
+            "Task",
+            "In progress",
+            "QA",
+            "Completed",
+        ]);
+    });
+
+    it("normalizes raw status titles stored on existing columns", async () => {
+        const board = await createBoardWithColumns();
+        const columns = await getColumns(board._id);
+        const inProgress = columns.find((column: any) => column.status === "inProgress");
+
+        await tenantContext.run(
+            {tenantId: userInfo.tenantId as string, userId: userInfo._id.toString()},
+            async () => {
+                await BoardColumnModel.findByIdAndUpdate(inProgress._id, {title: "inProgress"});
+            },
+        );
+
+        const normalized = (await getColumns(board._id)).find(
+            (column: any) => column.status === "inProgress",
+        );
+        expect(normalized.title).toBe("In progress");
     });
 
     it("rejects creating a column with an existing status", async () => {

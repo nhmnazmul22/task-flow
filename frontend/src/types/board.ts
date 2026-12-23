@@ -47,8 +47,8 @@ export type BoardColumnPayload = {
 
 export const columnStatusLabels: Record<BoardColumnStatus, string> = {
   backlog: "Backlog",
-  task: "To do",
+  task: "Task",
   inProgress: "In progress",
   QA: "QA",
-  completed: "Done",
+  completed: "Completed",
 };

@@ -68,6 +68,13 @@ describe("Board CRUD testing", () => {
             "QA",
             "completed",
         ]);
+        expect(response.body.data.columns.map((column: any) => column.title)).toEqual([
+            "Backlog",
+            "Task",
+            "In progress",
+            "QA",
+            "Completed",
+        ]);
     });
 
     it("rejects a duplicate board name in the same workspace", async () => {
