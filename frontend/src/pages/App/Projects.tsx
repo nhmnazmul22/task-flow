@@ -253,7 +253,7 @@ const Projects = () => {
                   </p>
                   <div className="flex items-center gap-3">
                     <Link
-                      to={`/app/workspaces/${workspaceId}/boards`}
+                      to={`/app/workspaces/${workspaceId}/boards?project=${project._id}`}
                       className="text-[11px] font-medium text-pine hover:underline"
                     >
                       View boards

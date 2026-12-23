@@ -14,6 +14,7 @@ import {
 import { server } from "@/test/server";
 
 const linkedBoard = { ...board, name: "Website board", projectId: project._id };
+const personalBoard = { ...board, _id: "board-2", name: "Personal board" };
 
 beforeEach(() => {
   authenticate();
@@ -23,7 +24,7 @@ beforeEach(() => {
       jsonOk([project]),
     ),
     http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards`, () =>
-      jsonOk([linkedBoard]),
+      jsonOk([linkedBoard, personalBoard]),
     ),
   );
 });
@@ -61,10 +62,8 @@ describe("WorkspaceNav", () => {
     );
   });
 
-  it("groups boards under their project names", async () => {
+  it("lists all boards directly without project or Unassigned group headings", async () => {
     renderNav();
-
-    expect(await screen.findByText("Website redesign")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(
@@ -74,5 +73,11 @@ describe("WorkspaceNav", () => {
         `/app/workspaces/${WORKSPACE_ID}/boards/${linkedBoard._id}`,
       );
     });
+    expect(screen.getByRole("link", { name: "Personal board" })).toHaveAttribute(
+      "href",
+      `/app/workspaces/${WORKSPACE_ID}/boards/${personalBoard._id}`,
+    );
+    expect(screen.queryByText("Website redesign")).toBeNull();
+    expect(screen.queryByText("Unassigned")).toBeNull();
   });
 });

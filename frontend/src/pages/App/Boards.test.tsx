@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http } from "msw";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useParams } from "react-router";
 import Boards from "@/pages/App/Boards";
 import { API_BASE } from "@/test/constants";
 import { authenticate, jsonOk, renderRoutes } from "@/test/render";
@@ -20,10 +21,40 @@ const otherProject = {
   name: "Mobile app",
   slug: "mobile-app",
 };
-const linkedBoard = { ...board, name: "Website board", projectId: project._id };
-const otherBoard = { ...board, _id: "board-2", name: "Mobile board", projectId: otherProject._id };
+const websiteBoard = { ...board, name: "Website board", projectId: project._id };
+const mobileBoard = {
+  ...board,
+  _id: "board-2",
+  name: "Mobile board",
+  projectId: otherProject._id,
+};
+const personalBoard = { ...board, _id: "board-3", name: "Personal board" };
+
+let availableBoards = [websiteBoard, mobileBoard, personalBoard];
+
+const BoardTarget = () => {
+  const { boardId } = useParams();
+  return <p data-testid="active-board">{boardId}</p>;
+};
+
+const renderBoards = (route = `/app/workspaces/${WORKSPACE_ID}/boards`) =>
+  renderRoutes(
+    <Routes>
+      <Route
+        path="/app/workspaces/:workspaceId/boards"
+        element={<Boards />}
+      />
+      <Route
+        path="/app/workspaces/:workspaceId/boards/:boardId"
+        element={<BoardTarget />}
+      />
+    </Routes>,
+    [route],
+  );
 
 beforeEach(() => {
+  localStorage.clear();
+  availableBoards = [websiteBoard, mobileBoard, personalBoard];
   authenticate();
   server.use(
     http.get(`${API_BASE}/workspaces`, () => jsonOk([workspace])),
@@ -34,33 +65,78 @@ beforeEach(() => {
       jsonOk([project, otherProject]),
     ),
     http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards`, () =>
-      jsonOk([linkedBoard, otherBoard]),
+      jsonOk(availableBoards),
     ),
+    http.post(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards`, async ({ request }) => {
+      const body = (await request.json()) as { name: string };
+      const created = { ...board, _id: "board-4", name: body.name };
+      availableBoards = [...availableBoards, created];
+      return jsonOk(created);
+    }),
   );
 });
 
-const renderBoards = () =>
-  renderRoutes(
-    <Routes>
-      <Route
-        path="/app/workspaces/:workspaceId/boards"
-        element={<Boards />}
-      />
-    </Routes>,
-    [`/app/workspaces/${WORKSPACE_ID}/boards`],
-  );
-
 describe("Boards", () => {
-  it("lists every board without project filter tabs", async () => {
+  it("redirects to the first board of the first project when no preference is stored", async () => {
     renderBoards();
 
-    expect(await screen.findByText("Website board")).toBeInTheDocument();
-    expect(screen.getByText("Mobile board")).toBeInTheDocument();
+    expect(await screen.findByTestId("active-board")).toHaveTextContent(
+      websiteBoard._id,
+    );
+  });
+
+  it("uses the stored project preference from localStorage", async () => {
+    localStorage.setItem(
+      `taskflow:selected-project:${WORKSPACE_ID}`,
+      otherProject._id,
+    );
+    renderBoards();
+
+    expect(await screen.findByTestId("active-board")).toHaveTextContent(
+      mobileBoard._id,
+    );
+  });
+
+  it("opens the project from the URL and remembers it", async () => {
+    renderBoards(
+      `/app/workspaces/${WORKSPACE_ID}/boards?project=${otherProject._id}`,
+    );
+
+    expect(await screen.findByTestId("active-board")).toHaveTextContent(
+      mobileBoard._id,
+    );
     expect(
-      screen.queryByRole("button", { name: "All boards" }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Unassigned" }),
-    ).toBeNull();
+      localStorage.getItem(`taskflow:selected-project:${WORKSPACE_ID}`),
+    ).toBe(otherProject._id);
+  });
+
+  it("falls back to the first board when the stored project has none", async () => {
+    localStorage.setItem(
+      `taskflow:selected-project:${WORKSPACE_ID}`,
+      "deleted-project",
+    );
+    renderBoards();
+
+    expect(await screen.findByTestId("active-board")).toHaveTextContent(
+      websiteBoard._id,
+    );
+  });
+
+  it("lets owners create a board when the workspace has none", async () => {
+    const user = userEvent.setup();
+    availableBoards = [];
+    renderBoards();
+
+    await user.click(await screen.findByRole("button", { name: "Create board" }));
+    await user.type(screen.getByLabelText("Board name"), "New board");
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Create board",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("active-board")).toHaveTextContent("board-4");
+    });
   });
 });

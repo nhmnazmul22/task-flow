@@ -10,10 +10,12 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import CreateBoardModal from "@/components/boards/CreateBoardModal";
 import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import DropdownSelect from "@/components/ui/DropdownSelect";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
@@ -22,7 +24,7 @@ import Select from "@/components/ui/Select";
 import TaskFormModal from "@/components/boards/TaskFormModal";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useBoard } from "@/hooks/useBoards";
+import { useBoard, useBoards } from "@/hooks/useBoards";
 import { useBoardTasks } from "@/hooks/useBoardTasks";
 import { useProjects } from "@/hooks/useProjects";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
@@ -34,6 +36,7 @@ import {
   writeBoardFilters,
 } from "@/lib/boardFilters";
 import { boardColumnSchema, boardSchema } from "@/lib/boardValidation";
+import { writeSelectedProjectId } from "@/lib/boardProjectStorage";
 import { canManageBoards } from "@/lib/roles";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { boardColumnService, boardService } from "@/services/board.service";
@@ -75,6 +78,7 @@ const BoardDetail = () => {
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
   const { projects } = useProjects(workspaceId);
+  const { boards: workspaceBoards } = useBoards(workspaceId);
   const { board, loading, error, errorStatus, reload } = useBoard(
     workspaceId,
     boardId,
@@ -122,6 +126,9 @@ const BoardDetail = () => {
 
   const [moving, setMoving] = useState(false);
 
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createProjectId, setCreateProjectId] = useState("");
+
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverColumnId, setDragOverColumnId] = useState<string | null>(null);
   const [optimisticTasks, setOptimisticTasks] = useState<Task[] | null>(null);
@@ -133,6 +140,29 @@ const BoardDetail = () => {
 
   const refreshBoardAndTasks = async () => {
     await Promise.all([reload(), reloadTasks()]);
+  };
+
+  const openCreateBoard = (projectId: string) => {
+    setCreateProjectId(projectId);
+    setCreateOpen(true);
+  };
+
+  const handleProjectSelect = (projectId: string) => {
+    writeSelectedProjectId(workspaceId, projectId);
+    const target = workspaceBoards.find((item) =>
+      projectId === "unassigned"
+        ? !item.projectId
+        : item.projectId === projectId,
+    );
+    if (target) {
+      navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`);
+    } else {
+      openCreateBoard(projectId);
+    }
+  };
+
+  const handleBoardSelect = (nextBoardId: string) => {
+    navigate(`/app/workspaces/${workspaceId}/boards/${nextBoardId}`);
   };
 
   const handleTaskDrop = async (targetColumnId: string, targetIndex: number) => {
@@ -485,13 +515,34 @@ const BoardDetail = () => {
     user?._id,
   );
   const filtersActive = hasBoardFilters(filters);
+  const projectOptions = [
+    ...projects.map((project) => ({
+      value: project._id,
+      label: project.name,
+    })),
+    ...(board.projectId &&
+    !projects.some((project) => project._id === board.projectId)
+      ? [{ value: board.projectId, label: "Linked project" }]
+      : []),
+    ...(workspaceBoards.some((item) => !item.projectId)
+      ? [{ value: "unassigned", label: "Unassigned" }]
+      : []),
+  ];
+  const activeProject = board.projectId ?? "unassigned";
+  const boardOptions = workspaceBoards
+    .filter((item) =>
+      activeProject === "unassigned"
+        ? !item.projectId
+        : item.projectId === activeProject,
+    )
+    .map((item) => ({ value: item._id, label: item.name }));
 
   return (
     <div className="mx-auto max-w-[1400px]">
       <PageHeader
         breadcrumb={{
-          label: `${workspace?.name ?? "Workspace"} boards`,
-          to: `/app/workspaces/${workspaceId}/boards`,
+          label: workspace?.name ?? "Workspace",
+          to: `/app/workspaces/${workspaceId}`,
         }}
         title={board.name}
         description="Follow each card through the delivery stages. Open a card to edit its details."
@@ -538,8 +589,37 @@ const BoardDetail = () => {
         </div>
       )}
 
-      <section className="mb-5 rounded-xl border border-line bg-surface px-4 py-3">
-        <div className="grid gap-3 md:grid-cols-[1fr_180px_160px_auto] md:items-end">
+      <section className="mb-5 rounded-xl border border-line bg-surface">
+        <div className="flex flex-wrap items-end gap-3 border-b border-line px-4 py-3">
+          <div className="w-56 max-w-full">
+            <DropdownSelect
+              id="board-project-select"
+              label="Project"
+              value={activeProject}
+              options={projectOptions}
+              onSelect={handleProjectSelect}
+            />
+          </div>
+          <div className="w-56 max-w-full">
+            <DropdownSelect
+              id="board-select"
+              label="Board"
+              value={board._id}
+              options={boardOptions}
+              onSelect={handleBoardSelect}
+              action={
+                canManage
+                  ? {
+                      label: "Create new board",
+                      onSelect: () => openCreateBoard(activeProject),
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3 px-4 py-3 md:grid-cols-[1fr_180px_160px_auto] md:items-end">
           <div className="relative">
             <Search
               aria-hidden="true"
@@ -1023,6 +1103,16 @@ const BoardDetail = () => {
           onClose={() => setTaskModal(null)}
         />
       )}
+
+      <CreateBoardModal
+        key={createOpen ? `create-${createProjectId}` : "create-closed"}
+        open={createOpen}
+        workspaceId={workspaceId}
+        projects={projects}
+        defaultProjectId={createProjectId}
+        onClose={() => setCreateOpen(false)}
+        onCreated={handleBoardSelect}
+      />
     </div>
   );
 };

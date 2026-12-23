@@ -7,9 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useBoards } from "@/hooks/useBoards";
-import { useProjects } from "@/hooks/useProjects";
 import { useWorkspaceList } from "@/hooks/useWorkspaces";
-import type { Board } from "@/types/board";
 
 type NavItem = {
   to: string;
@@ -26,7 +24,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 const boardLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `block truncate rounded px-2 py-1 text-[12px] transition-colors ${
+  `block truncate rounded px-3 py-1.5 text-[12px] transition-colors ${
     isActive
       ? "font-medium bg-pine-tint text-pine"
       : "text-muted hover:bg-canvas hover:text-ink"
@@ -40,7 +38,6 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
   const { workspaceId = "" } = useParams();
   const { workspaces } = useWorkspaceList();
   const activeWorkspaceId = workspaceId || workspaces[0]?._id || "";
-  const { projects } = useProjects(activeWorkspaceId);
   const { boards } = useBoards(activeWorkspaceId);
 
   if (!activeWorkspaceId) {
@@ -54,22 +51,6 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
     { to: `${base}/projects`, label: "Projects", icon: FolderKanban },
     { to: `${base}/boards`, label: "Boards", icon: KanbanSquare },
   ];
-
-  const groups: { key: string; label: string; boards: Board[] }[] =
-    projects.map((project) => ({
-      key: project._id,
-      label: project.name,
-      boards: boards.filter((board) => board.projectId === project._id),
-    }));
-
-  const unassigned = boards.filter((board) => !board.projectId);
-  if (unassigned.length > 0 || groups.length === 0) {
-    groups.push({
-      key: "unassigned",
-      label: "Unassigned",
-      boards: unassigned,
-    });
-  }
 
   return (
     <div className="mb-2">
@@ -94,28 +75,17 @@ const WorkspaceNav = ({ onNavigate }: WorkspaceNavProps) => {
       </div>
 
       {boards.length > 0 && (
-        <div className="mt-3 space-y-2 px-1">
-          {groups
-            .filter((group) => group.boards.length > 0)
-            .map((group) => (
-              <div key={group.key}>
-                <p className="block truncate px-2 py-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
-                  {group.label}
-                </p>
-                <div className="mt-0.5 space-y-0.5 pl-1">
-                  {group.boards.map((board) => (
-                    <NavLink
-                      key={board._id}
-                      to={`${base}/boards/${board._id}`}
-                      className={boardLinkClass}
-                      onClick={onNavigate}
-                    >
-                      {board.name}
-                    </NavLink>
-                  ))}
-                </div>
-              </div>
-            ))}
+        <div className="mt-2 space-y-0.5">
+          {boards.map((board) => (
+            <NavLink
+              key={board._id}
+              to={`${base}/boards/${board._id}`}
+              className={boardLinkClass}
+              onClick={onNavigate}
+            >
+              {board.name}
+            </NavLink>
+          ))}
         </div>
       )}
     </div>

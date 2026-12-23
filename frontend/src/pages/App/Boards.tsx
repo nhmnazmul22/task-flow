@@ -1,173 +1,95 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import {
-  ArrowUpRight,
-  KanbanSquare,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
-import PageHeader from "@/components/common/PageHeader";
-import Badge from "@/components/ui/Badge";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
+import { KanbanSquare, Plus } from "lucide-react";
+import CreateBoardModal from "@/components/boards/CreateBoardModal";
 import Button from "@/components/ui/Button";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import Input from "@/components/ui/Input";
-import Modal from "@/components/ui/Modal";
-import Select from "@/components/ui/Select";
-import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useBoards } from "@/hooks/useBoards";
 import { useProjects } from "@/hooks/useProjects";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
-import { useWorkspace } from "@/hooks/useWorkspaces";
-import { boardSchema } from "@/lib/boardValidation";
+import {
+  readSelectedProjectId,
+  writeSelectedProjectId,
+} from "@/lib/boardProjectStorage";
 import { canManageBoards } from "@/lib/roles";
-import { toFieldErrors, type FieldErrors } from "@/lib/validation";
-import { boardService } from "@/services/board.service";
-import type { Board } from "@/types/board";
 import { getMemberUser } from "@/types/workspace";
 
 const Boards = () => {
   const { workspaceId = "" } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
   const { boards, loading, error, errorStatus, reload } = useBoards(workspaceId);
   const { projects } = useProjects(workspaceId);
+
+  const [createOpen, setCreateOpen] = useState(false);
 
   const currentMember = members.find(
     (member) => getMemberUser(member)?._id === user?._id,
   );
   const canManage = canManageBoards(currentMember?.role);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Board | null>(null);
-  const [name, setName] = useState("");
-  const [projectId, setProjectId] = useState("");
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [saving, setSaving] = useState(false);
+  const projectParam = searchParams.get("project");
 
-  const [deleteTarget, setDeleteTarget] = useState<Board | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  const openCreate = () => {
-    setEditing(null);
-    setName("");
-    setProjectId("");
-    setErrors({});
-    setFormOpen(true);
-  };
-
-  const openEdit = (board: Board) => {
-    setEditing(board);
-    setName(board.name);
-    setProjectId(board.projectId ?? "");
-    setErrors({});
-    setFormOpen(true);
-  };
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const result = boardSchema.safeParse({
-      name,
-      ...(projectId ? {projectId} : {}),
-    });
-    if (!result.success) {
-      setErrors(toFieldErrors(result.error));
+  useEffect(() => {
+    if (loading || error || boards.length === 0) {
       return;
     }
 
-    const payload = {
-      name: result.data.name,
-      ...(editing || result.data.projectId
-        ? {projectId: result.data.projectId ?? null}
-        : {}),
-    };
+    const storedProject = readSelectedProjectId(workspaceId);
+    const preferredProject = projectParam ?? storedProject;
+    const validProject =
+      preferredProject === "unassigned" ||
+      projects.some((project) => project._id === preferredProject)
+        ? preferredProject
+        : (projects[0]?._id ?? "");
 
-    setSaving(true);
-    try {
-      const response = editing
-        ? await boardService.update(workspaceId, editing._id, payload)
-        : await boardService.create(workspaceId, payload);
-
-      if (!response.success) {
-        toast.error(response.message);
-        return;
-      }
-
-      toast.success(editing ? "Board updated" : "Board created");
-      setFormOpen(false);
-
-      if (!editing) {
-        const created = response.data as { _id: string };
-        navigate(`/app/workspaces/${workspaceId}/boards/${created._id}`);
-        return;
-      }
-
-      await reload();
-    } catch (saveError) {
-      toast.error(
-        saveError instanceof Error
-          ? saveError.message
-          : "Board could not be saved",
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!deleteTarget) {
-      return;
+    if (projectParam) {
+      writeSelectedProjectId(workspaceId, validProject);
     }
 
-    setDeleting(true);
-    try {
-      await boardService.remove(workspaceId, deleteTarget._id);
-      toast.success("Board deleted");
-      setDeleteTarget(null);
-      await reload();
-    } catch (deleteError) {
-      toast.error(
-        deleteError instanceof Error
-          ? deleteError.message
-          : "Board could not be deleted",
-      );
-    } finally {
-      setDeleting(false);
+    const target =
+      boards.find((board) =>
+        validProject === "unassigned"
+          ? !board.projectId
+          : validProject
+            ? board.projectId === validProject
+            : false,
+      ) ??
+      boards.find((board) => board.projectId === projects[0]?._id) ??
+      boards[0];
+
+    if (target) {
+      navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`, {
+        replace: true,
+      });
     }
-  };
+  }, [
+    boards,
+    error,
+    loading,
+    navigate,
+    projectParam,
+    projects,
+    workspaceId,
+  ]);
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader
-        breadcrumb={{
-          label: workspace?.name ?? "Workspace",
-          to: `/app/workspaces/${workspaceId}`,
-        }}
-        title="Boards"
-        description="Move work through the five delivery stages, from backlog to done."
-        actions={
-          canManage ? (
-            <Button variant="primary" onClick={openCreate}>
-              <Plus className="h-4 w-4" />
-              New board
-            </Button>
-          ) : undefined
-        }
-      />
-
       {loading && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[0, 1].map((item) => (
-            <div
-              key={item}
-              className="h-32 animate-pulse rounded-xl border border-line bg-surface"
-            />
-          ))}
+        <div className="space-y-3">
+          <div className="h-9 w-64 animate-pulse rounded bg-line" />
+          <div className="h-4 w-96 max-w-full animate-pulse rounded bg-line/70" />
+          <div className="grid gap-4 pt-4 sm:grid-cols-2">
+            {[0, 1].map((item) => (
+              <div
+                key={item}
+                className="h-32 animate-pulse rounded-xl border border-line bg-surface"
+              />
+            ))}
+          </div>
         </div>
       )}
 
@@ -182,7 +104,8 @@ const Boards = () => {
           description="Create a board to start moving work through the pipeline."
           action={
             canManage ? (
-              <Button variant="primary" onClick={openCreate}>
+              <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" />
                 Create board
               </Button>
             ) : undefined
@@ -190,136 +113,17 @@ const Boards = () => {
         />
       )}
 
-      {!loading && !error && boards.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {boards.map((board) => {
-            const projectName = board.projectId
-              ? (projects.find((project) => project._id === board.projectId)?.name ??
-                "Linked project")
-              : null;
-
-            return (
-              <article
-                key={board._id}
-                className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-pine/30"
-              >
-                <Link
-                  to={`/app/workspaces/${workspaceId}/boards/${board._id}`}
-                  className="group flex items-center gap-3 px-4 py-4"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-pine">
-                    <KanbanSquare className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {board.name}
-                      </p>
-                      {projectName && (
-                        <Badge variant="info">{projectName}</Badge>
-                      )}
-                    </div>
-                    <p className="truncate text-xs text-muted">
-                      {board.createdAt
-                        ? `Created ${new Date(board.createdAt).toLocaleDateString()}`
-                        : "Open board"}
-                    </p>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 text-muted transition-colors group-hover:text-pine" />
-                </Link>
-
-              {canManage && (
-                <div className="flex items-center gap-1 border-t border-line px-3 py-2">
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(board)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    Rename
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ml-auto text-danger hover:bg-danger-tint hover:text-danger"
-                    onClick={() => setDeleteTarget(board)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </Button>
-                </div>
-              )}
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      <Modal
-        open={formOpen}
-        title={editing ? "Rename board" : "New board"}
-        onClose={() => setFormOpen(false)}
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setFormOpen(false)}
-              disabled={saving}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              form="board-form"
-              disabled={saving}
-            >
-              {saving ? "Saving..." : editing ? "Save changes" : "Create board"}
-            </Button>
-          </>
+      <CreateBoardModal
+        key={createOpen ? "create-open" : "create-closed"}
+        open={createOpen}
+        workspaceId={workspaceId}
+        projects={projects}
+        onClose={() => setCreateOpen(false)}
+        onCreated={(boardId) =>
+          navigate(`/app/workspaces/${workspaceId}/boards/${boardId}`, {
+            replace: true,
+          })
         }
-      >
-        <form id="board-form" onSubmit={handleSubmit} noValidate>
-          <Input
-            id="board-name"
-            label="Board name"
-            placeholder="Sprint board"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              setErrors((prev) => {
-                const next = { ...prev };
-                delete next.name;
-                return next;
-              });
-            }}
-            error={errors.name}
-            required
-          />
-          <Select
-            id="board-project"
-            label="Project"
-            value={projectId}
-            onChange={(event) => setProjectId(event.target.value)}
-          >
-            <option value="">No project</option>
-            {projects.map((project) => (
-              <option key={project._id} value={project._id}>
-                {project.name}
-              </option>
-            ))}
-          </Select>
-          <p className="text-xs text-muted">
-            New boards start with Backlog, To do, In progress, QA, and Done
-            columns.
-          </p>
-        </form>
-      </Modal>
-
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="Delete board"
-        message={`Delete "${deleteTarget?.name ?? "this board"}"? Boards with cards cannot be deleted.`}
-        confirmLabel="Delete board"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onClose={() => setDeleteTarget(null)}
       />
     </div>
   );

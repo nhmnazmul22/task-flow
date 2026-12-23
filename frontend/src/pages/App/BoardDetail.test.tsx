@@ -9,6 +9,8 @@ import { authenticate, jsonOk, renderRoutes } from "@/test/render";
 import {
   board,
   columns,
+  ownerMember,
+  project,
   task,
   teammateUser,
   testUser,
@@ -43,6 +45,9 @@ beforeEach(() => {
     ),
     http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/projects`, () =>
       jsonOk([]),
+    ),
+    http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards`, () =>
+      jsonOk([boardWithColumns]),
     ),
     http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}`, () =>
       jsonOk(boardWithColumns),
@@ -162,6 +167,110 @@ describe("BoardDetail for regular members", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Fix login redirect/ }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("BoardDetail project and board switchers", () => {
+  const otherProject = {
+    ...project,
+    _id: "project-2",
+    name: "Mobile app",
+    slug: "mobile-app",
+  };
+  const websiteBoard = { ...boardWithColumns, projectId: project._id };
+  const mobileBoard = {
+    ...boardWithColumns,
+    _id: "board-2",
+    name: "Mobile board",
+    projectId: otherProject._id,
+  };
+  const createdBoard = {
+    ...boardWithColumns,
+    _id: "board-3",
+    name: "Launch board",
+    projectId: project._id,
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    server.use(
+      http.get(`${API_BASE}/workspaces/members/${WORKSPACE_ID}`, () =>
+        jsonOk([ownerMember]),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/projects`, () =>
+        jsonOk([project, otherProject]),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards`, () =>
+        jsonOk([websiteBoard, mobileBoard]),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}`, () =>
+        jsonOk(websiteBoard),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/board-2`, () =>
+        jsonOk(mobileBoard),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/board-2/tasks`, () =>
+        jsonOk([]),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/board-3`, () =>
+        jsonOk(createdBoard),
+      ),
+      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/board-3/tasks`, () =>
+        jsonOk([]),
+      ),
+      http.post(
+        `${API_BASE}/workspaces/${WORKSPACE_ID}/boards`,
+        () => jsonOk(createdBoard),
+      ),
+    );
+  });
+
+  const renderDetail = () =>
+    renderRoutes(
+      <Routes>
+        <Route
+          path="/app/workspaces/:workspaceId/boards/:boardId"
+          element={<BoardDetail />}
+        />
+      </Routes>,
+      [`/app/workspaces/${WORKSPACE_ID}/boards/${board._id}`],
+    );
+
+  it("switches projects and remembers the selected project", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    const projectSelect = await screen.findByRole("button", { name: "Project" });
+    expect(projectSelect).toHaveTextContent("Website redesign");
+    expect(screen.getByRole("button", { name: "Board" })).toHaveTextContent(
+      "Sprint board",
+    );
+
+    await user.click(projectSelect);
+    await user.click(screen.getByRole("option", { name: "Mobile app" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Mobile board" }),
+    ).toBeInTheDocument();
+    expect(
+      localStorage.getItem(`taskflow:selected-project:${WORKSPACE_ID}`),
+    ).toBe(otherProject._id);
+  });
+
+  it("creates a board from the board dropdown action", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.click(await screen.findByRole("button", { name: "Board" }));
+    await user.click(screen.getByRole("button", { name: "Create new board" }));
+
+    expect(screen.getByRole("dialog", { name: "New board" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Board name"), "Launch board");
+    await user.click(screen.getByRole("button", { name: "Create board" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Launch board" }),
     ).toBeInTheDocument();
   });
 });
