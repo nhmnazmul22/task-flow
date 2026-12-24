@@ -727,6 +727,7 @@ const BoardDetail = () => {
               placeholder="Search task titles"
               value={filters.search}
               onChange={(event) => updateFilters({ search: event.target.value })}
+              wrapperClassName="mb-0"
               className="pl-9"
               hideLabel
             />
@@ -768,30 +769,20 @@ const BoardDetail = () => {
             ))}
           </Select>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant={filters.mine ? "primary" : "secondary"}
-              size="sm"
-              aria-pressed={filters.mine}
-              onClick={() => updateFilters({ mine: !filters.mine })}
-            >
-              My tasks
-            </Button>
-            <Select
-              id="board-task-sort"
-              label="Sort tasks"
-              value={filters.sort}
-              onChange={(event) =>
-                updateFilters({ sort: event.target.value as typeof filters.sort })
-              }
-              className="w-32"
-              hideLabel
-            >
-              <option value="position">Board order</option>
-              <option value="priority">Priority</option>
-              <option value="dueDate">Due date</option>
-            </Select>
-          </div>
+          <Select
+            id="board-task-sort"
+            label="Sort tasks"
+            value={filters.sort}
+            onChange={(event) =>
+              updateFilters({ sort: event.target.value as typeof filters.sort })
+            }
+            className="w-32"
+            hideLabel
+          >
+            <option value="position">Board order</option>
+            <option value="priority">Priority</option>
+            <option value="dueDate">Due date</option>
+          </Select>
         </div>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">

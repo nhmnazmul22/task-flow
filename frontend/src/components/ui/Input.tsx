@@ -4,6 +4,7 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   error?: string;
   hideLabel?: boolean;
+  wrapperClassName?: string;
 };
 
 const Input = ({
@@ -11,11 +12,12 @@ const Input = ({
   id,
   error,
   hideLabel = false,
+  wrapperClassName = "mb-4",
   className = "",
   ...props
 }: InputProps) => {
   return (
-    <div className="mb-4">
+    <div className={wrapperClassName}>
       <label
         className={`${hideLabel ? "sr-only" : "mb-1.5 block text-[13px] font-medium text-ink-soft"}`}
         htmlFor={id}

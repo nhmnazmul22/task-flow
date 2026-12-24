@@ -489,6 +489,7 @@ const Members = () => {
                   placeholder="Name, email, or ID"
                   value={memberQuery}
                   onChange={(event) => setMemberQuery(event.target.value)}
+                  wrapperClassName="mb-0"
                   className="pl-9"
                   hideLabel
                 />

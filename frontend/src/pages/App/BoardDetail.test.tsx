@@ -267,6 +267,19 @@ describe("BoardDetail project and board switchers", () => {
     expect(scroller).toHaveClass("overflow-x-auto");
   });
 
+  it("centers the search icon on the input and hides the My tasks filter button", async () => {
+    renderDetail();
+
+    const searchInput = await screen.findByPlaceholderText("Search task titles");
+    expect(searchInput.parentElement).toHaveClass("mb-0");
+    expect(searchInput.parentElement?.parentElement).toHaveClass("relative");
+    expect(screen.queryByRole("button", { name: "My tasks" })).toBeNull();
+    expect(
+      screen.getByRole("combobox", { name: "Project" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Board" })).toBeInTheDocument();
+  });
+
   it("lists a project's boards on selection and shows board data when picked", async () => {
     const user = userEvent.setup();
     renderDetail();
