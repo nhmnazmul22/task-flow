@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import { server } from "@/test/server";
 
 beforeAll(() => {
+  Element.prototype.scrollIntoView = () => {};
   server.listen({ onUnhandledFrame: "error" });
 });
 

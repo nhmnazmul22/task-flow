@@ -97,6 +97,30 @@ describe("Boards", () => {
     );
   });
 
+  it("uses the stored project and board preferences from localStorage", async () => {
+    const secondMobileBoard = { ...mobileBoard, _id: "board-5", name: "Mobile QA" };
+    availableBoards = [websiteBoard, mobileBoard, secondMobileBoard];
+    localStorage.setItem(
+      `taskflow:selected-project:${WORKSPACE_ID}`,
+      otherProject._id,
+    );
+    localStorage.setItem(
+      `taskflow:selected-board:${WORKSPACE_ID}`,
+      secondMobileBoard._id,
+    );
+    renderBoards();
+
+    expect(await screen.findByTestId("active-board")).toHaveTextContent(
+      secondMobileBoard._id,
+    );
+    expect(
+      localStorage.getItem(`taskflow:selected-project:${WORKSPACE_ID}`),
+    ).toBe(otherProject._id);
+    expect(
+      localStorage.getItem(`taskflow:selected-board:${WORKSPACE_ID}`),
+    ).toBe(secondMobileBoard._id);
+  });
+
   it("opens the project from the URL and remembers it", async () => {
     renderBoards(
       `/app/workspaces/${WORKSPACE_ID}/boards?project=${otherProject._id}`,

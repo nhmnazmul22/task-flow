@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft,
@@ -15,7 +15,14 @@ import PageHeader from "@/components/common/PageHeader";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import DropdownSelect from "@/components/ui/DropdownSelect";
+import {
+  Select as ShadcnSelect,
+  SelectContent as ShadcnSelectContent,
+  SelectGroup as ShadcnSelectGroup,
+  SelectItem as ShadcnSelectItem,
+  SelectTrigger as ShadcnSelectTrigger,
+  SelectValue as ShadcnSelectValue,
+} from "@/components/ui/ShadcnSelect";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import Input from "@/components/ui/Input";
@@ -36,7 +43,11 @@ import {
   writeBoardFilters,
 } from "@/lib/boardFilters";
 import { boardColumnSchema, boardSchema } from "@/lib/boardValidation";
-import { writeSelectedProjectId } from "@/lib/boardProjectStorage";
+import {
+  readSelectedProjectId,
+  writeSelectedBoardId,
+  writeSelectedProjectId,
+} from "@/lib/boardProjectStorage";
 import { canManageBoards } from "@/lib/roles";
 import { toFieldErrors, type FieldErrors } from "@/lib/validation";
 import { boardColumnService, boardService } from "@/services/board.service";
@@ -79,11 +90,8 @@ const BoardDetail = () => {
   const { workspace } = useWorkspace(workspaceId);
   const { members } = useWorkspaceMembers(workspaceId);
   const { projects } = useProjects(workspaceId);
-  const {
-    boards: workspaceBoards,
-    loading: boardsLoading,
-    reload: reloadBoards,
-  } = useBoards(workspaceId);
+  const { boards: workspaceBoards, loading: boardsLoading } =
+    useBoards(workspaceId);
   const { board, loading, error, errorStatus, reload } = useBoard(
     workspaceId,
     boardId,
@@ -134,6 +142,10 @@ const BoardDetail = () => {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createProjectId, setCreateProjectId] = useState("");
+  const [projectOverride, setProjectOverride] = useState<{
+    boardId: string;
+    projectId: string;
+  } | null>(null);
 
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverColumnId, setDragOverColumnId] = useState<string | null>(null);
@@ -152,41 +164,35 @@ const BoardDetail = () => {
     setCreateOpen(true);
   };
 
-  const handleProjectSelect = async (projectId: string) => {
-    const target = workspaceBoards.find((item) => item.projectId === projectId);
-    if (target) {
-      writeSelectedProjectId(workspaceId, projectId);
-      navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`);
+  useEffect(() => {
+    if (!board) {
       return;
     }
+    const projectId =
+      (projectOverride?.boardId === boardId
+        ? projectOverride.projectId
+        : undefined) ??
+      (board.projectId && projects.some((item) => item._id === board.projectId)
+        ? board.projectId
+        : (projects[0]?._id ?? ""));
+    writeSelectedProjectId(workspaceId, projectId);
+    writeSelectedBoardId(workspaceId, board._id);
+  }, [board, boardId, projectOverride, projects, workspaceId]);
 
-    if (board && !board.projectId && canManage) {
-      try {
-        const response = await boardService.update(workspaceId, board._id, {
-          projectId,
-        });
-        if (!response.success) {
-          toast.error(response.message);
-          return;
-        }
-        writeSelectedProjectId(workspaceId, projectId);
-        await Promise.all([reload(), reloadBoards()]);
-        return;
-      } catch (linkError) {
-        toast.error(
-          linkError instanceof Error
-            ? linkError.message
-            : "Board could not be linked to the project",
-        );
-        return;
-      }
+  const handleProjectSelect = (projectId: string) => {
+    setProjectOverride({ boardId, projectId });
+    writeSelectedProjectId(workspaceId, projectId);
+  };
+
+  const handleBoardSelect = (nextBoardId: string) => {
+    const target = workspaceBoards.find((item) => item._id === nextBoardId);
+    if (!target) {
+      return;
     }
-
-    const projectName =
-      projects.find((project) => project._id === projectId)?.name ?? "project";
-    toast.info(`No board in ${projectName} yet`, {
-      description: "Use Create new board in the project menu to add one.",
-    });
+    writeSelectedProjectId(workspaceId, target.projectId ?? activeProject);
+    writeSelectedBoardId(workspaceId, nextBoardId);
+    setProjectOverride(null);
+    navigate(`/app/workspaces/${workspaceId}/boards/${nextBoardId}`);
   };
 
   const handleTaskDrop = async (targetColumnId: string, targetIndex: number) => {
@@ -565,7 +571,20 @@ const BoardDetail = () => {
       ? [{ value: board.projectId, label: "Linked project" }]
       : []),
   ];
-  const activeProject = board.projectId ?? "";
+  const storedProject = readSelectedProjectId(workspaceId);
+  const activeProject =
+    (projectOverride?.boardId === boardId ? projectOverride.projectId : "") ||
+    (board.projectId && projects.some((item) => item._id === board.projectId)
+      ? board.projectId
+      : projects.some((item) => item._id === storedProject)
+        ? storedProject
+        : (projects[0]?._id ?? ""));
+  const boardOptions = workspaceBoards
+    .filter((item) => item.projectId === activeProject)
+    .map((item) => ({ value: item._id, label: item.name }));
+  const activeBoardId = boardOptions.some((item) => item.value === board._id)
+    ? board._id
+    : "";
 
   return (
     <div className="mx-auto max-w-[1400px]">
@@ -606,30 +625,82 @@ const BoardDetail = () => {
                 </Button>
               </>
             )}
-            <div className="w-52">
-              <DropdownSelect
-                id="board-project-select"
-                label="Project"
-                ariaLabel="Select project"
-                hideLabel
-                emptyLabel="Select project"
-                value={activeProject}
-                options={projectOptions}
-                disabled={boardsLoading}
-                onSelect={handleProjectSelect}
-                action={
-                  canManage
-                    ? {
-                        label: "Create new board",
-                        onSelect: () => openCreateBoard(activeProject),
-                      }
-                    : undefined
-                }
-              />
-            </div>
           </>
         }
       />
+
+      <section className="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+        <div className="w-56 max-w-full">
+          <label
+            htmlFor="board-project-select"
+            className="mb-1.5 block text-[13px] font-medium text-ink-soft"
+          >
+            Project
+          </label>
+          <ShadcnSelect
+            value={activeProject}
+            onValueChange={handleProjectSelect}
+            disabled={boardsLoading}
+          >
+            <ShadcnSelectTrigger
+              id="board-project-select"
+              className="w-full bg-surface shadow-card"
+            >
+              <ShadcnSelectValue placeholder="Select project" />
+            </ShadcnSelectTrigger>
+            <ShadcnSelectContent>
+              <ShadcnSelectGroup>
+                {projectOptions.map((option) => (
+                  <ShadcnSelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ShadcnSelectItem>
+                ))}
+              </ShadcnSelectGroup>
+            </ShadcnSelectContent>
+          </ShadcnSelect>
+        </div>
+
+        <div className="w-56 max-w-full">
+          <label
+            htmlFor="board-select"
+            className="mb-1.5 block text-[13px] font-medium text-ink-soft"
+          >
+            Board
+          </label>
+          <ShadcnSelect
+            value={activeBoardId}
+            onValueChange={handleBoardSelect}
+            disabled={boardsLoading || boardOptions.length === 0}
+          >
+            <ShadcnSelectTrigger
+              id="board-select"
+              className="w-full bg-surface shadow-card"
+            >
+              <ShadcnSelectValue placeholder="Select board" />
+            </ShadcnSelectTrigger>
+            <ShadcnSelectContent>
+              <ShadcnSelectGroup>
+                {boardOptions.map((option) => (
+                  <ShadcnSelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ShadcnSelectItem>
+                ))}
+              </ShadcnSelectGroup>
+            </ShadcnSelectContent>
+          </ShadcnSelect>
+        </div>
+
+        {canManage && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => openCreateBoard(activeProject)}
+          >
+            <Plus className="h-4 w-4" />
+            Create new board
+          </Button>
+        )}
+      </section>
 
       {tasksError && (
         <div className="mb-5">

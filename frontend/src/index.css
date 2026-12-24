@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
 
 @theme {
   --font-sans:
@@ -156,6 +159,21 @@
     background: rgb(20 82 62 / 0.65);
     background-clip: content-box;
   }
+}
+
+@theme inline {
+  --radius-md: 0.5rem;
+  --color-border: var(--color-line);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-pine);
+  --color-destructive: var(--color-danger);
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-ink);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-muted);
+  --color-accent: var(--color-pine-tint);
+  --color-accent-foreground: var(--color-pine);
 }
 
 @media (prefers-reduced-motion: reduce) {

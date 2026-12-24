@@ -237,20 +237,29 @@ describe("BoardDetail project and board switchers", () => {
       [`/app/workspaces/${WORKSPACE_ID}/boards/${board._id}`],
     );
 
-  it("shows one project selector with project options and a styled board scroller", async () => {
+  it("shows shadcn project and board selectors with the current project's boards", async () => {
     const user = userEvent.setup();
     renderDetail();
 
-    const projectSelect = await screen.findByRole("button", {
-      name: "Select project",
+    const projectSelect = await screen.findByRole("combobox", {
+      name: "Project",
     });
     expect(projectSelect).toHaveTextContent("Website redesign");
-    expect(screen.queryByRole("button", { name: "Board" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Board" })).toHaveTextContent(
+      "Sprint board",
+    );
 
     await user.click(projectSelect);
-    const listbox = screen.getByRole("listbox");
-    expect(within(listbox).getAllByRole("option")).toHaveLength(2);
-    expect(within(listbox).queryByRole("option", { name: "Unassigned" })).toBeNull();
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    expect(screen.getByRole("option", { name: "Mobile app" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("combobox", { name: "Board" }));
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(
+      screen.getByRole("option", { name: "Sprint board" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
 
     const scroller = screen
       .getByRole("heading", { name: "Backlog" })
@@ -258,14 +267,28 @@ describe("BoardDetail project and board switchers", () => {
     expect(scroller).toHaveClass("overflow-x-auto");
   });
 
-  it("switches projects and remembers the selected project", async () => {
+  it("lists a project's boards on selection and shows board data when picked", async () => {
     const user = userEvent.setup();
     renderDetail();
 
     await user.click(
-      await screen.findByRole("button", { name: "Select project" }),
+      await screen.findByRole("combobox", { name: "Project" }),
     );
     await user.click(screen.getByRole("option", { name: "Mobile app" }));
+
+    expect(screen.getByRole("combobox", { name: "Project" })).toHaveTextContent(
+      "Mobile app",
+    );
+    expect(screen.getByRole("combobox", { name: "Board" })).toHaveTextContent(
+      "Select board",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Sprint board" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "Board" }));
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await user.click(screen.getByRole("option", { name: "Mobile board" }));
 
     expect(
       await screen.findByRole("heading", { name: "Mobile board" }),
@@ -273,50 +296,12 @@ describe("BoardDetail project and board switchers", () => {
     expect(
       localStorage.getItem(`taskflow:selected-project:${WORKSPACE_ID}`),
     ).toBe(otherProject._id);
-  });
-
-  it("links the current unlinked board to the selected project", async () => {
-    const user = userEvent.setup();
-    const linkSpy = vi.fn();
-    let currentBoard = boardWithColumns;
-    server.use(
-      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards`, () =>
-        jsonOk([currentBoard]),
-      ),
-      http.get(`${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}`, () =>
-        jsonOk(currentBoard),
-      ),
-      http.put(
-        `${API_BASE}/workspaces/${WORKSPACE_ID}/boards/${board._id}`,
-        async ({ request }) => {
-          const body = (await request.json()) as { projectId: string };
-          linkSpy(body);
-          currentBoard = { ...boardWithColumns, projectId: body.projectId };
-          return jsonOk(currentBoard);
-        },
-      ),
-    );
-    renderDetail();
-
-    await user.click(
-      await screen.findByRole("button", { name: "Select project" }),
-    );
-    await user.click(screen.getByRole("option", { name: "Website redesign" }));
-
-    await waitFor(() => {
-      expect(linkSpy).toHaveBeenCalledWith({ projectId: project._id });
-    });
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Select project" }),
-      ).toHaveTextContent("Website redesign");
-    });
     expect(
-      localStorage.getItem(`taskflow:selected-project:${WORKSPACE_ID}`),
-    ).toBe(project._id);
+      localStorage.getItem(`taskflow:selected-board:${WORKSPACE_ID}`),
+    ).toBe("board-2");
   });
 
-  it("shows a notice instead of opening a modal when the project has no board", async () => {
+  it("disables the board selector when the selected project has no boards", async () => {
     const user = userEvent.setup();
     const emptyProject = {
       ...otherProject,
@@ -332,24 +317,23 @@ describe("BoardDetail project and board switchers", () => {
     renderDetail();
 
     await user.click(
-      await screen.findByRole("button", { name: "Select project" }),
+      await screen.findByRole("combobox", { name: "Project" }),
     );
     await user.click(screen.getByRole("option", { name: "Docs" }));
 
     expect(
-      await screen.findByText("No board in Docs yet"),
-    ).toBeInTheDocument();
+      screen.getByRole("combobox", { name: "Board" }),
+    ).toBeDisabled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("creates a board from the project dropdown action", async () => {
+  it("creates a board from the create button for the active project", async () => {
     const user = userEvent.setup();
     renderDetail();
 
     await user.click(
-      await screen.findByRole("button", { name: "Select project" }),
+      await screen.findByRole("button", { name: "Create new board" }),
     );
-    await user.click(screen.getByRole("button", { name: "Create new board" }));
 
     expect(screen.getByRole("dialog", { name: "New board" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Board name"), "Launch board");

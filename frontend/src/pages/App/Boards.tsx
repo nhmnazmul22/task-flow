@@ -10,7 +10,9 @@ import { useBoards } from "@/hooks/useBoards";
 import { useProjects } from "@/hooks/useProjects";
 import { useWorkspaceMembers } from "@/hooks/useWorkspaceMembers";
 import {
+  readSelectedBoardId,
   readSelectedProjectId,
+  writeSelectedBoardId,
   writeSelectedProjectId,
 } from "@/lib/boardProjectStorage";
 import { canManageBoards } from "@/lib/roles";
@@ -38,19 +40,29 @@ const Boards = () => {
       return;
     }
 
-    const storedProject = readSelectedProjectId(workspaceId);
-    const preferredProject = projectParam ?? storedProject;
+    const preferredProject =
+      projectParam ?? readSelectedProjectId(workspaceId);
     const validProject = projects.some(
       (project) => project._id === preferredProject,
     )
       ? preferredProject
       : (projects[0]?._id ?? "");
 
+    const storedBoard = readSelectedBoardId(workspaceId);
     const target =
-      boards.find((board) => board.projectId === validProject) ?? boards[0];
+      (projectParam
+        ? undefined
+        : boards.find(
+            (board) =>
+              board._id === storedBoard && board.projectId === validProject,
+          )) ??
+      boards.find((board) => board.projectId === validProject) ??
+      boards.find((board) => board._id === storedBoard) ??
+      boards[0];
 
     if (target) {
-      writeSelectedProjectId(workspaceId, target.projectId ?? "");
+      writeSelectedProjectId(workspaceId, target.projectId ?? validProject);
+      writeSelectedBoardId(workspaceId, target._id);
       navigate(`/app/workspaces/${workspaceId}/boards/${target._id}`, {
         replace: true,
       });
